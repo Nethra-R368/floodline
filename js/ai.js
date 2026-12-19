@@ -6,8 +6,10 @@ import { firebaseApp, FB } from './firebase.js';
 import { buildExtractPrompt, parseExtractReply, EXTRACT_SCHEMA } from './core/prompt.js';
 
 const MODE_NAME = { auto: 'PREFER_ON_DEVICE', device: 'ONLY_ON_DEVICE', cloud: 'ONLY_IN_CLOUD' };
-// Tried in order; a model that is busy (500/503) hands over to the next one.
-const CLOUD_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.1-flash-lite'];
+// Tried in order. Flash-Lite goes first: it is the model the published accuracy was measured on, and it answers in
+// about 2 s. (On 19 Dec 2026 the two larger models did not answer within 22 s.) A model that is busy or silent hands over.
+const CLOUD_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.5-flash'];
+const CLOUD_TIMEOUT = 20000;
 const BATCH ={ device: 5, cloud: 10 };
 const LM_OPTIONS = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] };
 
@@ -42,7 +44,7 @@ function getModel(mode, cloudModel = CLOUD_MODELS[0]) {
         createOptions: LM_OPTIONS,
         promptOptions: { responseConstraint: EXTRACT_SCHEMA },
       },
-    }, { timeout: 45000 });
+    }, { timeout: mode === 'cloud' ? CLOUD_TIMEOUT : 45000 });
   }
   return models[key];
 }
@@ -50,7 +52,8 @@ function getModel(mode, cloudModel = CLOUD_MODELS[0]) {
 // Busy, timed out or out of free quota: each model has its own quota, so try the next one.
 const BUSY = /\b(429|500|503)\b|quota|resource.?exhausted|high demand|overloaded|unavailable|internal|time.?out|expired|abort/i;
 
-// A model that ran out of free quota is skipped for 10 minutes instead of being retried on every message.
+// A model that ran out of free quota, or did not answer in time, is skipped for 10 minutes instead of being retried on every message.
+const RESTS = /\b429\b|quota|exhausted|time.?out/i;
 const cooldown = new Map();
 async function generate(mode, prompt) {
   let last;
@@ -64,7 +67,7 @@ async function generate(mode, prompt) {
       last = err;
       const msg = String(err && err.message || err);
       if (mode === 'device' || !BUSY.test(msg)) throw err;
-      if (/\b429\b|quota|exhausted/i.test(msg)) cooldown.set(name, Date.now() + 10 * 60000);
+      if (RESTS.test(msg)) cooldown.set(name, Date.now() + 10 * 60000);
     }
   }
   throw last;
@@ -79,9 +82,9 @@ export async function readPictureCloud(file, prompt) {
   let last;
   for (const name of new Set([...CLOUD_MODELS.filter((m) => !(cooldown.get(m) > Date.now())), ...CLOUD_MODELS.slice(-1)])) {
     try {
-      const model = sdk.getGenerativeModel(ai, { model: name, generationConfig: { temperature: 0 } }, { timeout: 45000 });
+      const model = sdk.getGenerativeModel(ai, { model: name, generationConfig: { temperature: 0 } }, { timeout: CLOUD_TIMEOUT });
       return (await model.generateContent([prompt, { inlineData: { mimeType: file.type, data } }])).response.text();
-    } catch (err) { last = err; const msg = String(err?.message || err); if (!BUSY.test(msg)) break; if (/\b429\b|quota|exhausted/i.test(msg)) cooldown.set(name, Date.now() + 10 * 60000); }
+    } catch (err) { last = err; const msg = String(err?.message || err); if (!BUSY.test(msg)) break; if (RESTS.test(msg)) cooldown.set(name, Date.now() + 10 * 60000); }
   }
   const msg = String(last?.message || last);
   throw new Error(/quota|429/i.test(msg) ? 'The free AI quota is used up for now. Type the message from the picture instead.' : 'The picture could not be read just now. Type the message instead.');

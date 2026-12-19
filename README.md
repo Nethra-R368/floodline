@@ -38,7 +38,7 @@ In the 2015, 2023 (Michaung), 2024 (Fengal) and 2025 (Ditwah) floods, phone line
 ## Works when the network doesn't
 
 - **Offline app:** after one visit, a service worker keeps the app on the device.
-- **Hybrid AI:** Firebase AI Logic with `InferenceMode.PREFER_ON_DEVICE` — Gemini Nano in Chrome reads messages with no internet and the text never leaves the device; otherwise Gemini in the cloud (fallback chain: 3.6 Flash → 3.5 Flash → 3.1 Flash-Lite, each skipped for 10 minutes after it runs out of free quota). Same JSON schema both ways; each request says which one read it.
+- **Hybrid AI:** Firebase AI Logic with `InferenceMode.PREFER_ON_DEVICE` — Gemini Nano in Chrome reads messages with no internet and the text never leaves the device; otherwise Gemini in the cloud (3.1 Flash-Lite first, then 3.6 Flash and 3.5 Flash; a model that runs out of free quota or does not answer in 20 seconds is skipped for 10 minutes). Same JSON schema both ways; each request says which one read it.
 - **Rules always run**, so with no network and no model the board still fills.
 
 On-device reading needs desktop Chrome with the Prompt API (Gemini Nano) enabled; press "Prepare" in Settings once.
