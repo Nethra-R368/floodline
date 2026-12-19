@@ -59,7 +59,7 @@ On-device reading needs desktop Chrome with the Prompt API (Gemini Nano) enabled
 
 The archive has the posts, not what happened next: this shows what FloodLine would have put in front of volunteers, not where boats went.
 
-**Accuracy — an initial check, not proof.** 60 of the posts, sampled at random (seed 2015), were labelled field by field (228 checks). **The labels were made by the AI assistant that helped build FloodLine**, and the same assistant wrote the rules, so this is a first check; an independent human labelling is under way ([`label.html`](https://nethra-r368.github.io/floodline/label.html)). Scores are computed from recorded raw answers in this repository (`js/core/measured.js`, `js/core/evaluate.js`), 19 November 2026:
+**Accuracy — an initial check, not proof.** 60 of the posts, sampled at random (seed 2015), were labelled field by field (228 checks). **The labels were made by the AI assistant that helped build FloodLine**, and the same assistant wrote the rules, so this is a first check; an independent human labelling is still to be done ([`label.html`](https://nethra-r368.github.io/floodline/label.html)). Scores are computed from recorded raw answers in this repository (`js/core/measured.js`, `js/core/evaluate.js`), 19 November 2026:
 
 | On 60 real posts | Rules (offline) | Gemini Nano on the device + checks | Gemini 3.1 Flash-Lite, cloud + checks |
 |---|---|---|---|
@@ -90,7 +90,7 @@ What is protected, how, and how it was checked (details on the in-app *Security*
 
 ## Who built what
 
-- **Nethra R** — the problem and the product, design decisions, what to measure and what to cut, testing direction, the voice-over; independent labelling of the real posts (in progress).
+- **Nethra R** — the problem and the product, design decisions, what to measure and what to cut, testing direction, the voice-over.
 - **Claude Code (AI coding assistant)** — most of the code, the data-processing scripts, the labels on the 30 written and 60 real posts, the gazetteer coordinates (approximate, typed from general knowledge), and these docs.
 - An independent engineering audit of the project (also AI-assisted) found and led to fixing: wrongly anonymised phone numbers that had inflated "AI made it up" counts, the AI being able to hide a request, simultaneous claims, and several overstated claims.
 
