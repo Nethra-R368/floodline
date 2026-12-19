@@ -77,11 +77,9 @@ let statusCache = null;
 export async function deviceStatus() {
   if (!('LanguageModel' in self)) return 'unsupported';
   if (statusCache && Date.now() - statusCache.at < 60000) return statusCache.value;
-  const value = await Promise.race([
-    self.LanguageModel.availability(LM_OPTIONS).catch(() => 'unsupported'),
-    new Promise((r) => setTimeout(() => r('unavailable'), 2500)),
-  ]);
-  statusCache = { value, at: Date.now() };
+  // Remember only a real answer. If Chrome is slow, move on now, but use its late answer for the next message.
+  const real = self.LanguageModel.availability(LM_OPTIONS).catch(() => 'unsupported').then((value) => { statusCache = { value, at: Date.now() }; return value; });
+  const value = await Promise.race([real, new Promise((r) => setTimeout(() => r('unavailable'), 2500))]);
   return value;
 }
 

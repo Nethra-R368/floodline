@@ -91,8 +91,11 @@
             <textarea id="pasteBox" rows="7" placeholder="Paste rescue requests from WhatsApp, X or SMS. Put a blank line between messages, or paste a whole exported WhatsApp chat."></textarea>
             <div class="row">
               <button id="addBtn" class="btn dark" type="button">Add to board</button>
+              <button id="picBtn" class="btn" type="button">Add a screenshot</button>
+              <input id="picFile" type="file" accept="image/*" hidden>
               <button id="sampleBtn" class="textbtn" type="button">Load example messages</button>
             </div>
+            <figure id="picBox" class="pic hidden"><img id="picImg" alt="The picture being read"><figcaption id="picNote" class="note" role="status" aria-live="polite"></figcaption></figure>
             <p id="inboxStatus" class="note" role="status" aria-live="polite"></p>
             <p class="note muted" id="aiState"></p>
           </section>
@@ -241,7 +244,7 @@
           <li>On-device AI needs desktop Chrome with Gemini Nano; elsewhere Gemini runs in the cloud, which needs internet. Without either, rules still read every message.</li>
           <li>It knows 54 Chennai localities (28 flood-prone ones plus 26 the real 2015 posts kept naming). Anything else shows as "area not recognised".</li>
           <li>Pins are at the locality, not the house.</li>
-          <li>It reads text only — not voice notes or photos.</li>
+          <li>Screenshots are read only with Gemini Nano, in a browser that has it. Photos of handwriting are not tested, and voice notes are not read.</li>
           <li>It has been tested on real posts from the 2015 flood, but not yet used live by a volunteer group during a flood. The boat comparison on the Results page is a simulation.</li>
         </ul>
 

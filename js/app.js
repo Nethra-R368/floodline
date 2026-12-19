@@ -7,6 +7,7 @@ import { splitMessages } from './core/input.js';
 import { HARD_SET } from './core/hardset.js';
 import { REAL_STREAM } from './core/realstream.js';
 import { STREAM_AI } from './core/realstream_ai.js';
+import { imageStatus, readPicture } from './image.js';
 import { isConfigured, deviceStatus, prepareDevice, readMessages, warmDevice, deviceWarmth } from './ai.js';
 import { createMap } from './map.js';
 import { initBench } from './bench.js';
@@ -219,6 +220,24 @@ async function addPasted() {
 }
 els.add.addEventListener('click', addPasted);
 els.paste.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) addPasted(); });
+// A screenshot or photo: read on this device, then checked by a person in the box above before it is added.
+let picUrl = null, picBusy = false;
+async function addPicture(file) {
+  if (!file || picBusy) return; const note = (t) => { $('picNote').textContent = t; };
+  if (picUrl) URL.revokeObjectURL(picUrl); picUrl = URL.createObjectURL(file); $('picImg').src = picUrl; $('picBox').classList.remove('hidden');
+  picBusy = true; $('picBtn').disabled = true; note('Getting ready…');
+  try {
+    if ((await imageStatus()) !== 'available') { note('Pictures are read on this device with Gemini Nano, which is not ready in this browser. Type the message from the picture instead.'); return; }
+    const r = await readPicture(file, note);
+    if (!r.text) { note('No readable text was found in this picture.'); return; }
+    els.paste.value = [els.paste.value.trim(), r.text].filter(Boolean).join('\n\n');
+    note(r.unsure.length ? `Check the phone number against the picture: two readings gave ${r.unsure.join(' and ')}.` : r.phones.length ? 'Compare the text and phone numbers with the picture, then press “Add to board”.' : 'Compare the text with the picture, then press “Add to board”.');
+    $('picNote').classList.toggle('warn', r.unsure.length > 0); els.paste.focus();
+  } catch (err) { note(err.message || 'This picture could not be read.'); } finally { picBusy = false; $('picBtn').disabled = false; $('picFile').value = ''; }
+}
+$('picBtn').addEventListener('click', () => $('picFile').click());
+$('picFile').addEventListener('change', (e) => addPicture(e.target.files[0]));
+els.paste.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); addPicture(f); } });
 els.sampleBtn.addEventListener('click', () => {
   const pick = [4, 5, 0, 16, 22, 6, 7, 12];
   els.paste.value = pick.map((i) => HARD_SET[i].text).join('\n\n');

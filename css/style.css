@@ -285,3 +285,8 @@ td.lab { font-size: 0.8rem; color: var(--muted); }
 .practice.real { background: var(--red-bg); color: var(--ink, inherit); border-bottom: 1px solid var(--red); }
 
 .warnline.loc { color: var(--muted); font-weight: 500; }
+
+/* picture being read into the paste box */
+.pic { margin: 10px 0 0; }
+.pic img { display: block; max-width: 100%; max-height: 260px; border: 1px solid var(--line); border-radius: 6px; }
+.pic .note.warn { color: var(--red); font-weight: 600; }
