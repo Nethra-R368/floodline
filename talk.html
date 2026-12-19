@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'">
+<title>FloodLine · Speak a rescue request</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="css/style.css">
+<style>
+.talk{max-width:980px;margin:0 auto;padding:18px 16px 40px}.talk h1{font-size:1.7rem;margin:10px 0 6px}.talk .sos{background:var(--red-bg);border-left:4px solid var(--red);padding:10px 14px;margin:12px 0}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}.row2{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}
+#log{height:380px;overflow-y:auto;border:1px solid var(--line);background:var(--surface);padding:14px;border-radius:6px}.say{max-width:86%;padding:9px 12px;border-radius:8px;margin:0 0 10px;overflow-wrap:anywhere}.say.line{background:var(--sunk)}.say.you{background:var(--ink);color:var(--bg);margin-left:auto}
+#mic{font-size:1.05rem;padding:12px 20px}#mic[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}#type{flex:1;min-width:160px;min-height:44px}
+.got{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 16px 14px}.got dt{color:var(--muted);font-size:.85rem;margin-top:10px}.got dd{margin:0;font-weight:600;overflow-wrap:anywhere}.got dd.none{font-weight:400;color:var(--muted)}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}#log{height:300px}}
+</style></head><body><main class="talk">
+<a href="index.html">FloodLine board</a>
+<h1>Speak a rescue request</h1><p>Answer a few questions aloud, or type. FloodLine reads them back and adds one request to the Live board on this device.</p>
+<p class="sos"><b>This is a demonstration, not an emergency service.</b> If a life is in danger, call <a href="tel:112">112</a>.</p>
+<div class="cols"><section aria-label="Conversation"><div id="log" aria-live="polite"></div>
+<div class="row2"><button id="mic" class="btn dark" type="button" aria-pressed="false">Speak</button><label>Language <select id="lang"><option value="en">English</option><option value="ta">தமிழ்</option></select></label><button id="again" class="btn" type="button">Start again</button></div>
+<form id="f" class="row2"><input id="type" autocomplete="off" maxlength="600" aria-label="Type your answer" placeholder="Or type your answer"><button class="btn" type="submit">Send</button></form><p id="note" class="note" role="status"></p></section>
+<section class="got" aria-label="Request details"><h2>The request so far</h2><dl id="got"></dl><p id="state" class="note"></p></section></div>
+</main><script type="module" src="js/talk.js"></script></body></html>

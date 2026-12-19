@@ -45,9 +45,9 @@ export function nearArea(text) {
 const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 
 export class CallAgent {
-  constructor({ from = '', ai = null, onSave = () => {}, aiTimeout = 1500 } = {}) {
+  constructor({ from = '', ai = null, onSave = () => {}, aiTimeout = 1500, label = 'Phone call' } = {}) {
     const caller = findPhones(from.replace(/^\+?91/, ''));
-    Object.assign(this, { ai, onSave, aiTimeout, lang: 'en', asked: 'place', tries: {}, said: [], keys: '', done: false, confirmed: false, log: [],
+    Object.assign(this, { ai, onSave, aiTimeout, label, lang: 'en', asked: 'place', tries: {}, said: [], keys: '', done: false, confirmed: false, log: [],
       s: { areaId: null, areaName: '', address: '', people: null, vulnerable: [], vulnKnown: false, water: null, phone: caller[0] || null } });
   }
 
@@ -56,7 +56,10 @@ export class CallAgent {
     // "not neck level, only knee": drop what was ruled out before reading the level.
     const t = spokenDigits(text).replace(/\b(?:not|below|isn'?t|never)\s+(?:\w+\s+){0,2}?(?:knee|waist|hip|chest|neck)(?:\s+(?:level|deep|high))?/gi, ' '), x = extractRules(t), u = {};
     const area = findArea(t) || nearArea(t); if (area) { u.areaId = area.id; }
-    if (x.address && norm(x.address) !== norm(area?.name)) u.address = x.address;
+    // "stuck in Velachery, Vijayanagar 3rd main road" -> "Vijayanagar 3rd main road": the area is said separately.
+    const first = /^(?:(?:i|we|am|are|is|stuck|trapped|stranded|here|in|at|on|near|the|my|our|house|home|address)\b[\s,]*)+/i;
+    let addr = x.address.replace(first, ''); if (area && norm(addr).startsWith(norm(area.name))) addr = addr.slice(area.name.length).replace(/^[\s,]+/, '').replace(first, '');
+    if (norm(addr)) u.address = addr;
     if (x.phones.length) u.phone = x.phones.at(-1);
     if (x.water) u.water = x.water; if (x.vulnerable.length) u.vulnerable = x.vulnerable;
     if (OLD.test(text)) u.vulnerable = [...new Set([...(u.vulnerable || []), 'elderly'])];
@@ -146,7 +149,7 @@ export class CallAgent {
 
   /** The request as FloodLine reads any other message. */
   report() {
-    const s = this.s, text = [`Phone call: ${this.said.join(' / ')}`, s.phone && `Call back ${s.phone}`].filter(Boolean).join('. ');
+    const s = this.s, text = [`${this.label}: ${this.said.join(' / ')}`, s.phone && `Call back ${s.phone}`].filter(Boolean).join('. ');
     const x = { ...extractRules(text), kind: 'request', phone: s.phone, phones: s.phone ? [s.phone] : [], areaId: s.areaId, address: s.address, people: s.people, vulnerable: s.vulnerable, water: s.water };
     x.needs = x.needs.includes('rescue') ? x.needs : ['rescue', ...x.needs];
     return { text, x, confirmed: this.confirmed };

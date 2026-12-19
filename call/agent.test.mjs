@@ -56,3 +56,8 @@ test('everyday speech: near-miss area names, negation, family counts', async () 
   assert.equal((await one('place', "uh hello we're in velacherry")).areaId, 'velachery'); assert.equal((await one('place', 'I do not know, some hostel')).areaId, null);
   assert.equal((await one('water', 'not neck level, only knee')).water, 'knee'); assert.equal((await one('people', 'me my husband and two kids')).people, 4); assert.equal((await one('people', 'my parents and me')).people, 3);
 });
+test('the read back gives a clean address, without repeating the area', async () => {
+  const at = async (t) => { const a = new CallAgent(); await a.hear(t); return a.s.address; };
+  assert.equal(await at('We are stuck in Velachery, Vijayanagar 3rd main road'), 'Vijayanagar 3rd main road'); assert.equal(await at('Velachery'), '');
+  assert.match(await at('no 12 Gandhi street, Mudichur'), /12 Gandhi street/i);
+});
