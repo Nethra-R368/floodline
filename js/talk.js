@@ -22,6 +22,7 @@ function save({ text, x, confirmed }) {
 function show() {
   const s = agent.s, none = 'not given yet', rows = [['Place', [s.address, s.areaName].filter(Boolean).join(', ')], ['Water', { knee: 'Knee level', waist: 'Waist level', neck: 'Neck level', roof: 'Upper floor or terrace' }[s.water]], ['People', s.people], ['At risk', s.vulnerable.join(', ') || (s.vulnKnown ? 'No one' : '')], ['Call back', s.phone]];
   $('got').replaceChildren(...rows.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v || none; if (!v) b.className = 'none'; return [a, b]; }));
+  $('see').hidden = !id;
   $('state').textContent = agent.done ? (agent.confirmed ? 'Read back and confirmed. It is on the Live board.' : 'On the Live board, not confirmed.') : id ? 'Saved on the Live board as you speak.' : '';
 }
 async function hear(text) {

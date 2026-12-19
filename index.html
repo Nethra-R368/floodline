@@ -93,6 +93,7 @@
               <button id="addBtn" class="btn dark" type="button">Add to board</button>
               <button id="picBtn" class="btn" type="button">Add a screenshot</button>
               <input id="picFile" type="file" accept="image/*" hidden>
+              <a class="textbtn" href="talk.html">Speak a request</a>
               <button id="sampleBtn" class="textbtn" type="button">Load example messages</button>
             </div>
             <figure id="picBox" class="pic hidden"><img id="picImg" alt="The picture being read"><figcaption id="picNote" class="note" role="status" aria-live="polite"></figcaption></figure>
@@ -244,7 +245,8 @@
           <li>On-device AI needs desktop Chrome with Gemini Nano; elsewhere Gemini runs in the cloud, which needs internet. Without either, rules still read every message.</li>
           <li>It knows 54 Chennai localities (28 flood-prone ones plus 26 the real 2015 posts kept naming). Anything else shows as "area not recognised".</li>
           <li>Pins are at the locality, not the house.</li>
-          <li>Screenshots are read only with Gemini Nano, in a browser that has it. Photos of handwriting are not tested, and voice notes are not read.</li>
+          <li>Screenshots are read on the device when the browser has Gemini Nano, otherwise by Gemini in the cloud. Tested on six made-up chat screenshots: all 8 phone numbers were right, one Tamil place name was not. Real photos and handwriting are untested, and recorded voice notes are not read.</li>
+          <li>The “Speak a request” page uses Chrome's speech recognition, which may send audio to Google. Its Tamil wording has not been checked by a native speaker.</li>
           <li>It has been tested on real posts from the 2015 flood, but not yet used live by a volunteer group during a flood. The boat comparison on the Results page is a simulation.</li>
         </ul>
 

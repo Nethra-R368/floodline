@@ -8,7 +8,7 @@ import { HARD_SET } from './core/hardset.js';
 import { REAL_STREAM } from './core/realstream.js';
 import { STREAM_AI } from './core/realstream_ai.js';
 import { imageStatus, readPicture } from './image.js';
-import { isConfigured, deviceStatus, prepareDevice, readMessages, warmDevice, deviceWarmth } from './ai.js';
+import { isConfigured, deviceStatus, prepareDevice, readMessages, readPictureCloud, warmDevice, deviceWarmth } from './ai.js';
 import { createMap } from './map.js';
 import { initBench } from './bench.js';
 import { $, esc, store, toast, copyText } from './util.js';
@@ -40,7 +40,7 @@ const els = {
 
 // ---------------- workspace (event log + replay state), persisted per browser ----------------
 // First visit: open on the real 2015 flood replay.
-let ws = ['live', 'r2015', 'demo'].includes(store.get('floodline.workspace')) ? store.get('floodline.workspace') : 'r2015';
+let ws = new URLSearchParams(location.search).get('board') === 'live' ? 'live' : ['live', 'r2015', 'demo'].includes(store.get('floodline.workspace')) ? store.get('floodline.workspace') : 'r2015';
 let W = loadWorkspace(ws);
 let state = null;
 let filter = 'action';
@@ -227,8 +227,10 @@ async function addPicture(file) {
   if (picUrl) URL.revokeObjectURL(picUrl); picUrl = URL.createObjectURL(file); $('picImg').src = picUrl; $('picBox').classList.remove('hidden');
   picBusy = true; $('picBtn').disabled = true; note('Getting ready…');
   try {
-    if ((await imageStatus()) !== 'available') { note('Pictures are read on this device with Gemini Nano, which is not ready in this browser. Type the message from the picture instead.'); return; }
-    const r = await readPicture(file, note);
+    if (ai.mode === 'off') { note('AI is switched off in Settings, so pictures cannot be read. Type the message from the picture instead.'); return; }
+    const local = ai.mode !== 'cloud' && (await imageStatus(ai.mode === 'auto' ? 5000 : 12000)) === 'available';
+    if (!local && ai.mode === 'device') { note('Settings say “only on this device”, and the on-device AI is not ready in this browser. Type the message from the picture instead.'); return; }
+    const r = await readPicture(file, note, local ? null : readPictureCloud);
     if (!r.text) { note('No readable text was found in this picture.'); return; }
     els.paste.value = [els.paste.value.trim(), r.text].filter(Boolean).join('\n\n');
     note(r.unsure.length ? `Check the phone number against the picture: two readings gave ${r.unsure.join(' and ')}.` : r.phones.length ? 'Compare the text and phone numbers with the picture, then press “Add to board”.' : 'Compare the text with the picture, then press “Add to board”.');

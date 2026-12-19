@@ -28,6 +28,8 @@ In the 2015, 2023 (Michaung), 2024 (Fengal) and 2025 (Ditwah) floods, phone line
 - **Never lets the AI hide a request.** If the rules see a request and the AI thinks it's a helpline or an update, it stays on the list, marked "check", below the clear requests. A person decides.
 - **Groups repeats** by the same phone number or the same address, and says why.
 - **Orders by urgency, with points you can read:** pregnant or in labour +40, medical +40, neck-deep water +35, baby +25, elderly +20, cannot walk +20, terrace +20, plus waiting time and repeats. Time-critical households are never shown below "critical". The order is advice; volunteers can take any request.
+- **Reads screenshots.** Add a forwarded WhatsApp picture: Gemini Nano copies out the messages on the device (or Gemini in the cloud when the device has no model). Phone numbers are read twice, and a number that differs is flagged. A person checks the text before it is added.
+- **Takes spoken requests** (`talk.html`): asks for the place, water level, people, who is at risk and a number, in English or Tamil, reads it back, and adds one request to the board. It never promises a rescue.
 - **Shows how precise the location is** — door number and street / street or landmark / area only / unknown — and asks for the address to be confirmed on a call before a boat goes ("Address confirmed" is recorded).
 - **Keeps track:** unclaimed for 45 minutes, no update for 90 minutes, a later "we are safe" message, two volunteers taking the same family, people still sharing after a rescue — all flagged. Closing a *critical* request asks how it was confirmed.
 - **Works as a team:** one board across devices with a group code, end-to-end encrypted (below); every action records the volunteer's name and device.
@@ -96,7 +98,8 @@ What is protected, how, and how it was checked (details on the in-app *Security*
 
 ```bash
 python -m http.server 8000      # then open http://localhost:8000
-node --test test/core.test.mjs  # 33 unit tests
+node --test test/*.test.mjs        # 36 unit tests
+cd call && npm ci && node --test   # 15 tests for the spoken-request agent
 ```
 
 Every number above can be recomputed from the repository; commands are in [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md#reproduce-the-numbers). The 2015 data pipeline is in [`scripts/`](scripts/).
@@ -105,7 +108,9 @@ Every number above can be recomputed from the repository; commands are in [`docs
 
 - Not yet used in a real flood or a drill with a rescue group.
 - Locations are area centres unless a door number and street are given; coordinates are approximate.
-- Reads text only — not voice notes or photos. Tamil and Tanglish are handled but barely evaluated.
+- Screenshots: tested on six made-up chat pictures (all 8 phone numbers right, one Tamil place name wrong). Real photos and handwriting are untested. Recorded voice notes are not read.
+- Speaking a request uses Chrome's speech recognition, which may send audio to Google. `call/` also holds an early phone-line server; it has only been tested with simulated calls and is not connected to a phone number.
+- Tamil and Tanglish are handled but barely evaluated.
 - Shared boards: one code per group, no roles; local storage not encrypted.
 
 Made by Nethra R. MIT licence. Map data © OpenStreetMap contributors.

@@ -70,6 +70,23 @@ async function generate(mode, prompt) {
   throw last;
 }
 
+/** Text from one picture, read by Gemini in the cloud (used only when this device has no model). */
+export async function readPictureCloud(file, prompt) {
+  if (!isConfigured()) throw new Error('Cloud reading is not set up on this copy.');
+  if (!navigator.onLine) throw new Error('There is no internet, and this browser has no on-device AI, so the picture cannot be read. Type the message instead.');
+  await load();
+  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(new Error('This picture could not be opened.')); r.readAsDataURL(file); });
+  let last;
+  for (const name of new Set([...CLOUD_MODELS.filter((m) => !(cooldown.get(m) > Date.now())), ...CLOUD_MODELS.slice(-1)])) {
+    try {
+      const model = sdk.getGenerativeModel(ai, { model: name, generationConfig: { temperature: 0 } }, { timeout: 45000 });
+      return (await model.generateContent([prompt, { inlineData: { mimeType: file.type, data } }])).response.text();
+    } catch (err) { last = err; const msg = String(err?.message || err); if (!BUSY.test(msg)) break; if (/\b429\b|quota|exhausted/i.test(msg)) cooldown.set(name, Date.now() + 10 * 60000); }
+  }
+  const msg = String(last?.message || last);
+  throw new Error(/quota|429/i.test(msg) ? 'The free AI quota is used up for now. Type the message from the picture instead.' : 'The picture could not be read just now. Type the message instead.');
+}
+
 /** 'available' | 'downloadable' | 'downloading' | 'unavailable' | 'unsupported' (no built-in AI in this browser) */
 // Chrome can take a long time to answer availability() on machines without the model, so never wait on it
 // for more than 2.5 s (and remember the answer for a minute): a slow answer means "use the cloud".
