@@ -232,6 +232,8 @@ async function addPicture(file) {
     if (!r.text) { note('No readable text was found in this picture.'); return; }
     els.paste.value = [els.paste.value.trim(), r.text].filter(Boolean).join('\n\n');
     note(r.unsure.length ? `Check the phone number against the picture: two readings gave ${r.unsure.join(' and ')}.` : r.phones.length ? 'Compare the text and phone numbers with the picture, then press “Add to board”.' : 'Compare the text with the picture, then press “Add to board”.');
+    // In testing, Gemini Nano misread a Tamil place name (வேளச்சேரி), so ask for that check by name.
+    if (/[஀-௿]/.test(r.text)) $('picNote').textContent += ' Tamil place names are sometimes misread, so check them too.';
     $('picNote').classList.toggle('warn', r.unsure.length > 0); els.paste.focus();
   } catch (err) { note(err.message || 'This picture could not be read.'); } finally { picBusy = false; $('picBtn').disabled = false; $('picFile').value = ''; }
 }
