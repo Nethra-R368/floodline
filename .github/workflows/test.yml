@@ -8,6 +8,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test test/core.test.mjs test/image.test.mjs
+      - run: node --test test/core.test.mjs test/image.test.mjs test/lessons.test.mjs
       - run: npm ci && node --test
         working-directory: call

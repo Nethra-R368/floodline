@@ -40,7 +40,7 @@ const els = {
 
 // ---------------- workspace (event log + replay state), persisted per browser ----------------
 // First visit: open on the real 2015 flood replay.
-let ws = new URLSearchParams(location.search).get('board') === 'live' ? 'live' : ['live', 'r2015', 'demo'].includes(store.get('floodline.workspace')) ? store.get('floodline.workspace') : 'r2015';
+let ws = ['live', 'demo'].includes(new URLSearchParams(location.search).get('board')) ? new URLSearchParams(location.search).get('board') : ['live', 'r2015', 'demo'].includes(store.get('floodline.workspace')) ? store.get('floodline.workspace') : 'r2015';
 let W = loadWorkspace(ws);
 let state = null;
 let filter = 'action';
