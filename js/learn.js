@@ -1,6 +1,6 @@
 // Practice page: check, lessons on the learner's own mistakes, then a second check with new messages.
 import { $, esc } from './util.js';
-import { SKILLS, inSet, missed } from './core/lessons.js';
+import { SKILLS, inSet, missed, resultCode } from './core/lessons.js';
 import { extractRules } from './core/extract.js';
 import { scoreCase } from './core/priority.js';
 
@@ -55,6 +55,7 @@ function result() {
   const still = missed(after);
   show(`<h2>First check ${count(before)} of 5, second check ${count(after)} of 5</h2><table class="res"><thead><tr><th scope="col">Skill</th><th scope="col">First</th><th scope="col">Second</th></tr></thead><tbody>${Object.entries(SKILLS).map(([k, s]) => `<tr><th scope="row">${esc(s.name)}</th><td>${mark(before, k)}</td><td>${mark(after, k)}</td></tr>`).join('')}</tbody></table>
   ${still.length ? `<h3>Read these again</h3>${still.map((k) => `<p class="lesson"><b>${esc(SKILLS[k].name)}.</b> ${esc(SKILLS[k].lesson)}</p>`).join('')}` : '<p class="lesson">You avoided all five mistakes in the second check.</p>'}
+  <p class="lesson">In a training session? Give your trainer this code: <b class="code">${resultCode(before, after)}</b>. It holds only which skills you got right, not your name.</p>
   <p class="note">Five questions are a quick guide, not a certificate. Nothing you answered left this page.</p>
   <div class="row2"><button type="button" class="btn dark" id="again">Start again</button><a class="btn" href="index.html?board=demo">Try the practice board</a></div>`);
   $('again').addEventListener('click', start);
@@ -62,7 +63,7 @@ function result() {
 
 function start() {
   before = []; after = [];
-  show(`<h2>Can you spot who needs help first?</h2><p class="lesson">On a flood night, messages arrive faster than anyone can read them. New volunteers make the same few mistakes. This takes about five minutes: five questions, short lessons on what you missed, then five new questions.</p><button type="button" class="btn dark" id="go">Start the first check</button>`);
+  show(`<h2>Can you spot who needs help first?</h2><p class="lesson">On a flood night, messages arrive faster than anyone can read them. New volunteers make the same few mistakes. This takes about five minutes: five questions, short lessons on what you missed, then five new questions.</p><button type="button" class="btn dark" id="go">Start the first check</button><p class="note" style="margin-top:18px">Running a session for a group? <a href="trainer.html">Open the trainer view</a>.</p>`);
   $('go').addEventListener('click', () => run(inSet('a'), 'First check', false, (g) => { before = g; lessons(); }));
 }
 start();

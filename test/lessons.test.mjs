@@ -22,3 +22,25 @@ test('the right answer is not always in the same place, and no phone number is s
 test('lessons are chosen from the mistakes made', () => {
   assert.deepEqual(missed([{ skill: 'loud', ok: true }, { skill: 'gap', ok: false }, { skill: 'stale', ok: false }]), ['gap', 'stale']);
 });
+import { resultCode, readCode, summarise } from '../js/core/lessons.js';
+test('a result code round-trips, rejects typos and holds no name', () => {
+  const keys = Object.keys(SKILLS);
+  for (let n = 0; n < 1024; n++) {
+    const before = keys.map((k, i) => ({ skill: k, ok: !!(n & (1 << i)) }));
+    const after = keys.map((k, i) => ({ skill: k, ok: !!(n & (1 << (i + 5))) }));
+    const code = resultCode(before, after);
+    assert.match(code, /^FL-[0-9A-Z]{3}$/);
+    const r = readCode(code);
+    keys.forEach((k, i) => { assert.equal(r.first[k], before[i].ok); assert.equal(r.second[k], after[i].ok); });
+  }
+  const c = resultCode([], []); const typo = c.slice(0, 5) + (c[5] === 'A' ? 'B' : 'A');
+  assert.equal(readCode(typo), null);
+});
+test('the trainer summary groups learners by the mistake they still make', () => {
+  const k = Object.keys(SKILLS); const all = k.map((s) => ({ skill: s, ok: true }));
+  const missGap = all.map((a) => ({ ...a, ok: a.skill !== 'gap' }));
+  const s = summarise(`Priya ${resultCode(all, all)}\nArun, ${resultCode(all, missGap)}\nnonsense line`);
+  assert.equal(s.rows.length, 2); assert.deepEqual(s.bad, ['nonsense line']);
+  assert.deepEqual(s.groups.map((g) => [g.skill, g.stillMissing]), [['gap', ['Arun']]]);
+  for (const key of k) assert.ok(SKILLS[key].reteach.length > 40);
+});

@@ -2,11 +2,11 @@
 // a = first check, b = practice after the lesson, c = second check. Every message is made up.
 // Pick-the-first questions are tested against FloodLine's own priority score, so the lesson and the board agree.
 export const SKILLS = {
-  loud: { name: 'Loud is not the same as urgent', lesson: 'Capital letters and "URGENT!!!" tell you how the writer feels, not how much danger they are in. Look for facts: water level, someone ill, pregnant, a baby, or unable to walk.' },
-  crowd: { name: 'The biggest group is not always first', lesson: 'Twenty people who are dry on a terrace can wait longer than one person who needs dialysis or has water at the neck. Ask who will be harmed soonest, then count people.' },
-  repeat: { name: 'Repeats are often one family', lesson: 'One message can be forwarded by dozens of people. If the phone number, or the place and the details, match, it is probably one family. Sending one boat per message wastes boats.' },
-  stale: { name: 'Read to the end: is it already over?', lesson: 'Old messages keep moving after a rescue. "Rescued", "safe now" and "stop forwarding" matter more than the frightening first line. Close the request only once someone has confirmed it.' },
-  gap: { name: 'A missing detail means ask, not delete', lesson: 'People in danger write short, incomplete messages. If there is no street, keep the request on the list and call to ask. Never throw it away and never guess the address.' },
+  loud: { name: 'Loud is not the same as urgent', lesson: 'Capital letters and "URGENT!!!" tell you how the writer feels, not how much danger they are in. Look for facts: water level, someone ill, pregnant, a baby, or unable to walk.', reteach: 'Read three made-up messages aloud: one shouting about food, one calm about neck-deep water, one shouting about a baby. Each person ranks them alone, then the group compares and names the fact that decided it.' },
+  crowd: { name: 'The biggest group is not always first', lesson: 'Twenty people who are dry on a terrace can wait longer than one person who needs dialysis or has water at the neck. Ask who will be harmed soonest, then count people.', reteach: 'Put a terrace of 20 dry people next to one person on dialysis. Ask: what happens to each in the next three hours? Then rank. Repeat with a pregnant woman and a hostel of 15.' },
+  repeat: { name: 'Repeats are often one family', lesson: 'One message can be forwarded by dozens of people. If the phone number, or the place and the details, match, it is probably one family. Sending one boat per message wastes boats.', reteach: 'Give out six forwards that are really two families. Pairs group them using only the phone number, the place and the details, then explain which clue they trusted.' },
+  stale: { name: 'Read to the end: is it already over?', lesson: 'Old messages keep moving after a rescue. "Rescued", "safe now" and "stop forwarding" matter more than the frightening first line. Close the request only once someone has confirmed it.', reteach: 'Hand out messages where the rescue news is in the last line. Everyone must underline the newest fact before deciding. Then practise the one-line call to confirm someone is safe.' },
+  gap: { name: 'A missing detail means ask, not delete', lesson: 'People in danger write short, incomplete messages. If there is no street, keep the request on the list and call to ask. Never throw it away and never guess the address.', reteach: 'Each person gets a message with the street missing and writes the two questions they would ask on a 30-second call. Swap and act it out, one as caller, one as volunteer.' },
 };
 export const CHECK = ['a', 'b', 'c'];
 const first = 'One boat is free. Who should it reach first?';
@@ -33,3 +33,41 @@ export const inSet = (set) => QUESTIONS.filter((q) => q.set === set);
 
 /** Which mistakes the learner made in a check. `answers` is a list of { skill, ok }. */
 export function missed(answers) { return [...new Set(answers.filter((a) => !a.ok).map((a) => a.skill))]; }
+
+// A short result code a learner can hand to their trainer. It holds only right/wrong per skill, no name.
+const KEYS = Object.keys(SKILLS);
+const B36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export function resultCode(before, after) {
+  let n = 0;
+  KEYS.forEach((k, i) => {
+    if (before.find((a) => a.skill === k)?.ok) n |= 1 << i;
+    if (after.find((a) => a.skill === k)?.ok) n |= 1 << (i + 5);
+  });
+  const body = B36[Math.floor(n / 36)] + B36[n % 36];
+  return `FL-${body}${B36[(n * 7 + 11) % 36]}`;
+}
+export function readCode(text) {
+  const m = String(text).toUpperCase().match(/FL-?([0-9A-Z])([0-9A-Z])([0-9A-Z])/);
+  if (!m) return null;
+  const n = B36.indexOf(m[1]) * 36 + B36.indexOf(m[2]);
+  if (n > 1023 || B36[(n * 7 + 11) % 36] !== m[3]) return null;
+  const res = (shift) => Object.fromEntries(KEYS.map((k, i) => [k, !!(n & (1 << (i + shift)))]));
+  return { first: res(0), second: res(5) };
+}
+/** Trainer summary: one line per learner ("label  FL-xxx"), labels stay on this device. */
+export function summarise(lines) {
+  const rows = [], bad = [];
+  for (const line of String(lines).split(/\n/).map((l) => l.trim()).filter(Boolean)) {
+    const r = readCode(line);
+    if (!r) { bad.push(line); continue; }
+    const label = line.replace(/FL-?[0-9A-Z]{3}/i, '').replace(/[,;:\t]+/g, ' ').trim() || `Learner ${rows.length + 1}`;
+    rows.push({ label, ...r });
+  }
+  const skills = KEYS.map((k) => ({
+    skill: k,
+    firstRight: rows.filter((r) => r.first[k]).length,
+    secondRight: rows.filter((r) => r.second[k]).length,
+    stillMissing: rows.filter((r) => !r.second[k]).map((r) => r.label),
+  }));
+  return { rows, bad, skills, groups: skills.filter((s) => s.stillMissing.length).sort((a, b) => b.stillMissing.length - a.stillMissing.length) };
+}
