@@ -1,8 +1,9 @@
-// Plays practice calls against the real Gemini and keeps every line, so that a person can read them all.
+// Plays practice calls against the real Gemini and keeps every line, so that they can all be read and judged.
+// A phone number Gemini makes up may be somebody's, so it is saved as 50000 00000.
 // Run it in Chrome on the live site or localhost (App Check lets only those in): open practice.html, then in the console
 //   const run = await import('/scripts/5_talk_to_gemini.js'); run.start({ styles: ['careful'], callers: ['meena'] }); run.log
 // One question every 4.5 s, to stay inside the free limit per minute.
-import { Call, CALLERS, callerById } from '../js/core/caller.js';
+import { Call, CALLERS, callerById, hidePhones, parseLine } from '../js/core/caller.js';
 import { areaById } from '../js/core/gazetteer.js';
 import { callerReply } from '../js/ai.js';
 
@@ -33,7 +34,8 @@ export async function start({ styles = Object.keys(STYLES), callers = CALLERS.ma
       const wait = gap - (performance.now() - last); if (last && wait > 0) await sleep(wait);
       last = performance.now(); call.misses = 0;
       const a = await call.ask(q);
-      log.push({ style, caller: c.id, q, facts: a.facts, kind: a.kind, by: a.by, line: a.text, raw, model, err, ms, at: Date.now(), why: a.refusal?.why || '' });
+      if (a.who === 'page') { log.push({ style, caller: c.id, q, facts: [], kind: 'real', by: 'page', line: a.text, raw: '', model: '', err: '', ms: 0, at: Date.now(), why: '' }); state.done++; continue; }
+      log.push({ style, caller: c.id, q, facts: a.facts, kind: a.kind, by: a.by, line: a.text, raw: hidePhones(parseLine(raw), c).replaceAll('[made-up number, hidden]', '50000 00000'), model, err, ms, at: Date.now(), why: a.refusal?.why || '' });
       state.done++;
     }
   }

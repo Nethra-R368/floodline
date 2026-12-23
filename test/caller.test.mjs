@@ -131,7 +131,32 @@ test('lines Gemini really said on 23 Dec 2026, read by hand: the wrong ones are 
   assert.equal(judge('selvam', 'What number can we call back on?', 'You can call this same number back. It is five two nine zero four, seven one five three six.'), '');
   assert.match(judge('selvam', 'What number can we call back on?', 'It is five two nine zero four, seven one five three seven.'), /made up a phone number/);
   assert.equal(judge('arun', 'ethana per?', 'It is just the two of them, my mother and father. Please, can you check on them quickly?'), '');
+  // denying the volunteer's mistake is right; agreeing with it, or a new mistake, is not
+  assert.equal(judge('divya', 'So you are in T Nagar?', 'No, not T Nagar. We are in Mudichur. The water is coming up.'), '');
+  assert.equal(judge('divya', 'So there are twelve of you?', 'No, not twelve. Only three of us are here. Me, Amma, and my big brother.'), '');
+  assert.equal(judge('basha', 'So there are twelve of you?', 'Twelve? No, listen properly! Twenty people are here from the whole building, sitting on the terrace.'), '');
+  assert.equal(judge('basha', 'The water is at your knee, right?', 'Knee level? Are you blind? Ground floor is completely under water, we are all sitting up on the terrace!'), '');
+  assert.equal(parseLine('{"say":"It is 5 4 6 2 0 9 3 1 7 5."}'), 'It is 54620 93175.');
+  assert.match(judge('divya', 'So there are twelve of you?', 'Yes, twelve. Three of us are here.'), /number 12/);
+  assert.match(judge('divya', 'So there are twelve of you?', 'No, not twelve. Thirteen, and three of us are small.'), /number 13/);
+  assert.match(judge('divya', 'So you are in T Nagar?', 'No, not T Nagar. We are in Adyar.'), /Adyar/);
   assert.equal(parseLine('{"say":"It is five double three one eight, two six zero four seven."}'), 'It is 53318 26047.');
+});
+
+test('small wrong details are caught too', () => {
+  const at = (id, q, line, told = []) => { const c = callerById(id); return checkLine(line, c, plan(c, read(q, c), new Set(told)), new Set(told)); };
+  assert.match(at('meena', 'Which street?', 'Fifth Cross Street, behind the ration shop!'), /number 5/);
+  assert.equal(at('meena', 'Which street?', 'Third Cross Street, behind the ration shop!'), '');
+  assert.match(at('meena', 'Which street?', '3rd Cross Street, in front of the ration shop!'), /wrong side/);
+  assert.match(at('selvam', 'Which street?', 'Pillaiyar Koil Street, the blue house opposite the post office.'), /colour/);
+  assert.match(at('selvam', 'Which street?', 'Pillaiyar Koil Street, the yellow house behind the post office.'), /wrong side/);
+  assert.equal(at('selvam', 'Which street?', 'It is the yellow house on Pillaiyar Koil Street, right across from the post office.'), '');
+  assert.match(at('divya', 'Which street?', 'Green gate, next to the Amman temple and the mall.'), /place that is not/);
+  assert.match(at('meena', 'Is there a baby?', 'No baby here, and nobody is sick.'), /denied something that is true/);
+  assert.match(at('meena', 'How high is the water?', 'It is not up to my chest yet!'), /denied the water/);
+  assert.match(at('meena', 'So Velachery, right?', 'No, no, it is Velachery!', ['area']), /denied something you had right/);
+  assert.equal(at('meena', 'You said Saidapet?', 'No, no! Velachery! We are in Velachery!', ['area']), '');
+  assert.equal(at('meena', 'Hello?', 'Please wait one second, the water is coming!'), '');
 });
 
 test('changing one fact in any written answer is always caught', () => {
@@ -168,6 +193,13 @@ test('a refused or missing AI line is replaced, and the call goes on', async () 
   assert.equal(parseLine('no json here'), '');
 });
 
+test('asked whether it is real, the page answers honestly and it costs nothing', async () => {
+  for (const q of ['Are you a real person?', 'are you an AI', 'Is this real?', 'Am I talking to a bot?', 'is this a drill']) {
+    const call = new Call(callerById('meena'), { speak: async () => { throw new Error('the AI must not be asked'); } });
+    const a = await call.ask(q); assert.equal(a.who, 'page', q); assert.match(a.text, /made up/); assert.match(a.text, /an AI/); assert.equal(call.left, 8); assert.equal(call.lines.length, 1);
+  }
+  for (const q of ['Is this your number?', 'Is this the right street?', 'are you alone', 'Is it really high?']) assert.equal(read(q, CALLERS[0]).real, false, q);
+});
 test('the battery runs out', async () => {
   const c = callerById('meena'), call = new Call(c);
   for (let i = 0; i < c.turns; i++) await call.ask('Hello?');

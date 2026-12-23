@@ -97,6 +97,7 @@ function talk(c) {
     if (!text.trim() || busy || call.over) return;
     busy = true; asked = true; clearTimeout(quiet); hush(); $('#you').textContent = `You: ${text.trim()}`; clearInterval(typing); line.textContent = ''; line.classList.add('wait'); q.value = '';
     const mine = call, a = await call.ask(text); if (mine !== call || !box.contains(line)) return; busy = false; if (!a) return;
+    if (a.who === 'page') { type(line, a.text); $('#by').textContent = 'If you are in danger yourself, call 112.'; q.focus({ preventScroll: true }); return; }
     type(line, a.text); speak(a.text, c); q.placeholder = 'What else do you need to know?';
     if (a.kind === 'name') $('#name').textContent = c.name;
     $('#bat').outerHTML = battery(call.left, c);
