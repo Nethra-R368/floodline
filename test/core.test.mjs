@@ -372,7 +372,7 @@ test('shared board: same code gives same board and key; ciphertext hides the fam
 
 test('phone numbers written with a leading 0 are read (found in real 2015 posts)', () => {
   assert.deepEqual(findPhones('Help needed, 7 people. Call 09835551810 / 09652654520'), ['9835551810', '9652654520']);
-  assert.deepEqual(findPhones('landline 04425619247'), []);
+  assert.deepEqual(findPhones('landline 04420001234'), []);
 });
 
 test('safety: the AI can never take a request off the list (it is kept and marked for a person)', () => {

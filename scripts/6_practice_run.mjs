@@ -10,7 +10,8 @@ const files = process.argv.slice(2), calls = [], checks = [];
 for (let f = 0; f < files.length; f += 2) {
   const rows = JSON.parse(fs.readFileSync(files[f], 'utf8')), marks = JSON.parse(fs.readFileSync(files[f + 1], 'utf8')), test = f / 2 + 1;
   checks.push(marks.check); let call = null, told = null;
-  for (const [no, style, id, q, , line, by, why, model, error, ms] of rows) {
+  for (const [no, style, id, asked, , line, by, why, model, error, ms] of rows) {
+    const q = asked.replace(/\b[6-9]\d{4} ?\d{5}\b/g, '50000 00000'); // a number that could be somebody's is never saved, not even in a question
     const c = callerById(id);
     // a new call: another volunteer or caller, or the same first question again (three calls of the first test were cut short)
     if (!call || call.style !== style || call.id !== id || q === call.rows[0].q) { call = { test, style, id, rows: [] }; calls.push(call); told = new Set(c.gives || []); }

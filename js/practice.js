@@ -15,8 +15,10 @@ let sound = store.get('floodline.practice.sound') !== 'off', useAi = params.get(
 const ai = useAi ? import('./ai.js').then((m) => { m.warmCaller().catch(() => {}); return m; }) : null;
 ai?.catch(() => {});
 // Lines Gemini said in earlier calls, all read by hand. They step in when it is slow today, so nobody waits on a dead line.
-let takes = []; if (useAi) import('./core/practice_run.js').then((m) => { takes = m.takes(); }).catch(() => {});
-let history = [], call = null, next = pickNext([]), who = '';
+let takes = [], history = [], call = null, next = pickNext([]), who = '';
+// A slow line may bring them only after the call has begun, so a running call gets them too.
+if (useAi) import('./core/practice_run.js').then((m) => { takes = m.takes(); if (call) call.takes = takesOf(call.c); }).catch(() => {});
+const takesOf = (c) => takes.filter((x) => x.id === c.id);
 const forced = callerById(params.get('caller')); if (forced) next = { caller: forced, why: '' };
 
 const ordinal = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
@@ -78,7 +80,7 @@ function ring() {
 function talk(c) {
   who = '';
   const reply = (job) => async (prompt, o) => (await ai).callerReply(prompt, job, (w) => { who = w; }, o);
-  call = new Call(c, useAi ? { speak: reply('caller'), readQuestion: reply('question'), takes: takes.filter((x) => x.id === c.id) } : {});
+  call = new Call(c, useAi ? { speak: reply('caller'), readQuestion: reply('question'), takes: takesOf(c) } : {});
   show(`<section class="call"><div class="night"><div class="meta"><div><b id="name">Unknown caller</b>${esc(c.hears)}</div>${battery(call.left, c)}</div>
     <div class="voice"><p class="you" id="you"></p><p class="line" id="line" role="status"></p></div>
     <form class="say-row" id="ask"><input id="q" type="text" maxlength="240" autocomplete="off" aria-label="What you say to the caller" placeholder="What do you ask first?"><button type="button" id="mic" aria-pressed="false">Speak</button><button class="ask">Ask</button></form>
@@ -104,7 +106,7 @@ function talk(c) {
     if (a.kind === 'name') $('#name').textContent = c.name;
     $('#bat').outerHTML = battery(call.left, c);
     const instead = a.by === 'earlier' ? 'this is a line it said in an earlier call' : 'a written line was used';
-    $('#by').textContent = a.by === 'ai' ? `Spoken by ${who === 'device' ? 'Gemini Nano on this device' : 'Gemini'}, checked before you saw it.` : a.refusal && !a.refusal.late ? `Gemini said something it should not have, so ${instead}.` : useAi ? `Gemini is slow just now, so ${instead}.` : 'There is no scroll-back, as on a real phone.';
+    $('#by').textContent = a.by === 'ai' ? `Spoken by ${who === 'device' ? 'Gemini Nano on this device' : 'Gemini'}, checked before you saw it.` : a.refusal && !a.refusal.late ? `Gemini said something it should not have, so ${instead}.` : useAi ? `${call.spent ? 'Gemini has used up its free limit for now' : 'Gemini is slow just now'}, so ${instead}.` : 'There is no scroll-back, as on a real phone.';
     if (call.over) dead(); else q.focus({ preventScroll: true });
   }
   function dead() {
@@ -188,7 +190,7 @@ function verdict(r) {
 function result(card) {
   const c = call.c, r = review(call, card); history.push(r); next = pickNext(history); const first = history[0], n = history.length;
   const refused = call.refused.filter((x) => !x.late), answers = call.lines.filter((l) => l.facts), by = (k) => answers.filter((l) => l.by === k).length, times = (k) => (k === 1 ? 'one' : k);
-  const parts = [by('ai') && `Gemini worded ${times(by('ai'))} of them live`, by('earlier') && `${times(by('earlier'))} ${by('earlier') === 1 ? 'is a line' : 'are lines'} it said in an earlier call, because it was slow or stopped`, by('written') && `${times(by('written'))} ${by('written') === 1 ? 'was' : 'were'} written in advance`].filter(Boolean);
+  const parts = [by('ai') && `Gemini worded ${times(by('ai'))} of them live`, by('earlier') && `${times(by('earlier'))} ${by('earlier') === 1 ? 'is a line' : 'are lines'} it said in an earlier call, because it was slow, stopped or out of free answers`, by('written') && `${times(by('written'))} ${by('written') === 1 ? 'was' : 'were'} written in advance`].filter(Boolean);
   show(`<section><h1 class="verdict" tabindex="-1">${r.right === 5 ? 'All five. That card saves a boat.' : r.right === 0 ? 'The call is over, and the card is empty.' : `You got ${numWords[r.right]} of the five things a boat crew needs.`}</h1>
   <p class="after-lead">${verdict(r)}</p>${skyline(r)}
   <div class="after"><div><h2>Your card, line by line</h2><ul class="rows">${r.rows.map((x) => `<li class="${x.ok ? 'ok' : 'no'}"><span class="m" aria-label="${x.ok ? 'right' : 'missed'}">${x.ok ? '✓' : '✕'}</span><div><h3>${KEY_NAME[x.key]}</h3><p class="wrote">${x.ok ? `<b>${esc(x.wrote || x.truth)}</b>` : `You wrote ${x.wrote ? `<b>${esc(x.wrote)}</b>` : 'nothing'}. It was <b>${esc(x.truth)}</b>.`}</p>${x.note ? `<p class="why">${esc(x.note)}</p>` : ''}</div></li>`).join('')}</ul></div>

@@ -52,6 +52,8 @@ const NOT_WATER = /\b(?:drinking water|water to drink|enough water|water bottles
 const FLOOR_FLAT = /\b(?:ground|first|second|third|top|upper|1st|2nd|3rd)[ -]floor(?= (?:flat|house|portion|apartment|unit))/gi;
 // "Where is the water now?", "Where is your mother?" and "Stay where you are" do not ask for the address.
 const NOT_AREA = /\b(?:stay|wait|remain|sit|stand|keep|hold on) (?:\w+ )?where you(?:'re| are)\b|\bwhere(?:'?s| is| are| was| has| does| did| on)?(?: the| your| his| her| their)*(?: body| legs?)?(?: is| does)?(?: the| your)* (?:water|flood|level|mother|father|amma|appa|mom|mum|mummy|dad|daddy|parents|wife|husband|baby|babies|son|daughter|child(?:ren)?|brother|sister|grand\w+)\b/gi;
+// "Hello, flood help line" is who is speaking, not a question about the water.
+const OUR_NAME = /\bflood (?:help ?(?:line|desk)|line|help|relief|rescue|control(?: room)?|desk|service|centre|center)\b/gi;
 const NOT_PHONE = /\b(?:door|house|flat|plot|building|street)(?: number| no)\b/gi;
 
 const LEVEL = {
@@ -87,7 +89,7 @@ const placeShare = (text, street) => { const want = placeTokens(street), got = a
 /** What one sentence from the volunteer asks for, repeats or gives away. */
 export function read(text, c) {
   const raw = String(text || '').trim().slice(0, 400);
-  const t = raw.replace(NOT_WATER, ' ').replace(FLOOR_FLAT, ' '), tPhone = t.replace(NOT_PHONE, ' '), tArea = t.replace(NOT_AREA, ' ');
+  const t = raw.replace(NOT_WATER, ' ').replace(FLOOR_FLAT, ' ').replace(OUR_NAME, ' '), tPhone = t.replace(NOT_PHONE, ' '), tArea = t.replace(NOT_AREA, ' ');
   const at = (re, s = t) => { const m = re.exec(s); return m ? m.index : -1; };
   const asked = [];
   for (const k of ['area', 'street', 'water', 'people', 'phone']) { const i = at(ASK[k], k === 'phone' ? tPhone : k === 'area' ? tArea : t); if (i >= 0) asked.push({ key: k, i }); }
@@ -391,7 +393,7 @@ export class Call {
         const draft = parseLine(await this.speak(linePrompt(this.c, p, this.lines), { limit: this.misses ? 2600 : 5000 })); this.misses = 0;
         const why = checkLine(draft, this.c, p, this.told);
         if (!why) { line = draft; by = 'ai'; this.ai++; } else { refusal = { text: hidePhones(draft, this.c), why }; this.refused.push(refusal); }
-      } catch (err) { refusal = { text: '', why: `no answer (${String(err?.message || err).slice(0, 60)})`, late: true }; this.refused.push(refusal); this.misses++; }
+      } catch (err) { refusal = { text: '', why: `no answer (${String(err?.message || err).slice(0, 60)})`, late: true, spent: /\b429\b|quota/i.test(String(err?.message || err)) }; this.spent ||= refusal.spent; this.refused.push(refusal); this.misses++; }
     }
     if (by === 'written') { const old = this.take(p); if (old) { line = old; by = 'earlier'; this.earlier++; } }
     if (p.kind === 'idle') this.idles++;

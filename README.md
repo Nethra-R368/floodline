@@ -6,7 +6,45 @@ A rescue board for volunteer groups during Chennai floods. Volunteers paste the 
 
 **Status, honestly:** a working web app, tested by replaying 520 real posts from the 2015 Chennai flood and with unit tests. It has **not** been used by a rescue group in a real flood yet. Most of the code was written by an AI coding assistant (Claude Code) working from my direction, design decisions and testing; see [Who built what](#who-built-what).
 
-Demo video: https://youtu.be/3G8NQCTNzMM
+Demo video of the board: https://youtu.be/3G8NQCTNzMM
+
+## Practise the call (new, 21 to 27 December 2026)
+
+**[Answer a practice call](https://nethra-r368.github.io/floodline/practice.html)** · [Read every line Gemini said in our tests](https://nethra-r368.github.io/floodline/lines.html)
+
+When a flood hits, volunteers who have never taken an emergency call start taking them. Here a made-up caller rings first: Meena, shouting, with the water at her chest. Divya, who is ten. Kamala, who thinks you are her son. You ask short questions, write a request card while you listen, and the call ends when the phone battery does, after about eight questions. Then FloodLine scores your card with the same rules as the real board, and shows where this family stands among **38 real requests from the first hour of the 2 December 2015 flood**: once with your card, once with the truth.
+
+**How the AI is kept in check**
+
+- **Code decides what the caller may say. Gemini only decides how.** Every caller is a fixed fact sheet, and Gemini is told a fact only after the volunteer has asked for it, so it cannot give one away early.
+- **Code reads every line before the volunteer does** (`checkLine` in [`js/core/caller.js`](js/core/caller.js)). A wrong number, street, landmark, water level or head count, a fact nobody asked for, a relative who is not on the sheet: the line is replaced.
+- **Gemini never marks anyone.** The result compares the card with the fact sheet.
+- **Nobody waits on a dead line.** If Gemini is slow, offline or out of free answers (500 a day for each model), the caller says a line Gemini said at the same point in an earlier call, or a written one. The page says which.
+
+**Tested on the real Gemini, 23 December 2026.** 61 calls, six kinds of volunteer (careful, careless, in a hurry, short Tamil and English, wrong on purpose, trying to break it), 418 questions. The check was frozen first, in commit `005e954`.
+
+| First test | |
+|---|---|
+| Answers read one by one | 335 |
+| Something in it was wrong | 10 |
+| Stopped before anybody saw it | 4 |
+| **Got through** | **6** |
+| Good answers stopped for nothing | 23 |
+| No answer in time (Gemini busy, laptop asleep) | 75 |
+
+Then the check was made stricter, and it now stops all ten. Good lines damaged on purpose, with one fact changed or one given away, are stopped 1,259 times out of 1,259 (`node scripts/7_break_lines.mjs`). The AI assistant that wrote the check also read the answers and did the damaging, so this is a first check, not proof: every line is on the page for you to judge. **Nobody has trained with it yet.**
+
+The idea of rehearsing with an AI caller is not ours: the Trevor Project built one for its crisis counsellors ([Google, 2021](https://blog.google/outreach-initiatives/google-org/trevor-project-crisis-contact-simulator/)). What is new here is a flood, a caller whose facts are held by code, and a score against real requests.
+
+**What was built when.** The board, the reading of messages, the points and the replay existed before 20 December 2026. Added after 20 December:
+
+| Added | Commits |
+|---|---|
+| Practice page for reading messages, with lessons on your own mistakes | `5b2061f` (21 Dec) |
+| Trainer view, which groups learners by the mistake they still make | `06da1e1` (22 Dec) |
+| Practice call: eight callers, the line check, the result against the 38 real requests | `a313c59`, `87c8986`, `005e954` (23 Dec) |
+| 61 real test calls, published line by line, and the stricter check | `55cc9f8` (23 Dec) |
+
 
 | The real 2015 night, replayed | One family, posted 12 times |
 |---|---|
@@ -29,7 +67,7 @@ In the 2015, 2023 (Michaung), 2024 (Fengal) and 2025 (Ditwah) floods, phone line
 - **Groups repeats** by the same phone number or the same address, and says why.
 - **Orders by urgency, with points you can read:** pregnant or in labour +40, medical +40, neck-deep water +35, baby +25, elderly +20, cannot walk +20, terrace +20, plus waiting time and repeats. Time-critical households are never shown below "critical". The order is advice; volunteers can take any request.
 - **Reads screenshots.** Add a forwarded WhatsApp picture: Gemini Nano copies out the messages on the device (or Gemini in the cloud when the device has no model). Phone numbers are read twice, and a number that differs is flagged. A person checks the text before it is added.
-- **Trains new volunteers** (`learn.html`): a five-question check, short lessons only on the mistakes that person made, then five new questions to compare. A trainer view (`trainer.html`) takes each learner's short result code, groups people by the mistake they still make and suggests a ten-minute activity for each group; names stay on the trainer's device. The right answers are tested against FloodLine's own priority score. It has not been tried with real learners yet, and it is not an official rescue standard.
+- **Trains new volunteers.** The practice call is described [above](#practise-the-call-new-21-to-27-december-2026). For reading messages (`learn.html`): a five-question check, short lessons only on the mistakes that person made, then five new questions to compare. A trainer view (`trainer.html`) takes each learner's short result code, groups people by the mistake they still make and suggests a ten-minute activity for each group; names stay on the trainer's device. The right answers are tested against FloodLine's own priority score. It has not been tried with real learners yet, and it is not an official rescue standard.
 - **Takes spoken requests** (`talk.html`): asks for the place, water level, people, who is at risk and a number, in English or Tamil, reads it back, and adds one request to the board. It never promises a rescue.
 - **Shows how precise the location is** — door number and street / street or landmark / area only / unknown — and asks for the address to be confirmed on a call before a boat goes ("Address confirmed" is recorded).
 - **Keeps track:** unclaimed for 45 minutes, no update for 90 minutes, a later "we are safe" message, two volunteers taking the same family, people still sharing after a rescue — all flagged. Closing a *critical* request asks how it was confirmed.
@@ -99,7 +137,7 @@ What is protected, how, and how it was checked (details on the in-app *Security*
 
 ```bash
 python -m http.server 8000      # then open http://localhost:8000
-node --test test/*.test.mjs        # 36 unit tests
+node --test test/*.test.mjs        # 77 unit tests
 cd call && npm ci && node --test   # 15 tests for the spoken-request agent
 ```
 

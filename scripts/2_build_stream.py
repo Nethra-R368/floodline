@@ -1,6 +1,6 @@
 """All 593 real rescue-related #ChennaiFloods tweets (2-3 Dec 2015) -> anonymised stream with real timestamps."""
 import json, re, hashlib, sys, html, collections
-D, OUT, MODE = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else 'write')
+D, OUT, MODE = sys.argv[1], sys.argv[2], sys.argv[3]  # folder with the raw posts, file to write, 'write' or 'names'; 4th: the table of real names
 C = json.load(open(f'{D}/cands.json', encoding='utf-8'))
 
 def h(s, n):  # deterministic digits
@@ -32,9 +32,8 @@ def is_name(cand):
     ws = [w.strip('.').lower() for w in cand.split()]
     return ws and all(w not in PLACES and w not in STOP and len(w) > 1 for w in ws) and not any(w.isdigit() for w in ws)
 
-EXTRA_NAMES = ['Arpan Shukla', 'Donato Jenda', 'Mohammed Khaja', 'Ananthakrishnan', 'Fedrick', 'Shanthi', 'Deepti', 'Sachina Garg', 'Sachina',
-               'Balasubramaniam', 'Gajendran', 'Muthuselval', 'Samidurai', 'Suganya', 'Shobana', 'Karthi', 'Saravanbhavan', 'Abinash Ramamoorthy',
-               'Abinash', 'Florina', 'Lakshmi C Marar', 'Madura Ganesh', 'Kushal Bajaj', 'Vikram', 'Anushree', 'Navaneetha', 'Poovazhagi', 'Aysha']
+# names found by reading the output; the list stays out of this repository, because it would undo the anonymising
+EXTRA_NAMES = json.load(open(sys.argv[4], encoding='utf-8'))['extra_names']
 PSEUDO = ['Ravi', 'Priya', 'Arjun', 'Meena', 'Karthik', 'Divya', 'Suresh', 'Lakshmi', 'Vijay', 'Anitha', 'Ganesh', 'Kavya', 'Mohan', 'Revathi', 'Bala',
           'Sangeetha', 'Senthil', 'Uma', 'Prakash', 'Nisha', 'Kumar', 'Deepa', 'Siva', 'Janani', 'Arun', 'Keerthi', 'Raja', 'Sowmya', 'Dinesh', 'Malar']
 names_seen = collections.Counter()
@@ -95,6 +94,9 @@ seen = set(); out = []
 for r in rows:
     if r['text'] in seen: continue
     seen.add(r['text']); out.append(r)
+# account names that came without an @ ("RT name: ..."): after the copies are dropped, so that every post keeps its place in the list
+for r in out:
+    r['text'] = re.sub(r'\bRT\s+[A-Za-z0-9_]{3,20}\s*:(\s*"[A-Za-z0-9_]{5,20}:)?', 'RT user:', r['text']); r['text'] = re.sub(r'\b[A-Za-z]{3,}_[A-Za-z0-9_]{3,}\b', 'user', r['text'])
 if MODE == 'names':
     for n, k in names_seen.most_common(): print(k, n)
     sys.exit()

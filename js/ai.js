@@ -102,15 +102,24 @@ export async function readPictureCloud(file, prompt) {
  * The practice caller's voice (js/core/caller.js): one prompt in, the model's JSON text out. Whatever comes back is checked there
  * before anybody sees it. A caller who takes ten seconds to answer is no caller, so only the two fast cloud models are asked, the
  * second one when the first is stuck or out of free quota (each has its own), and after `limit` ms this gives up: the call then
- * goes on with a line from an earlier call. With no internet, the model on this device answers, if Chrome has one.
+ * goes on with a line from an earlier call. A model whose free limit is used up is left alone for ten minutes. With no internet,
+ * the model on this device answers, if Chrome has one.
  * onWho gets the cloud model's name or 'device'.
  */
 const CALLER_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 export async function callerReply(prompt, job = 'caller', onWho = () => {}, { limit = 5000 } = {}) {
   if (!isConfigured()) throw new Error('AI is not set up on this copy');
-  await load();
+  // Loading the SDK on a slow line counts too: nobody should sit in silence for it.
+  const t0 = performance.now(), left = () => Math.max(500, limit - (performance.now() - t0));
+  await Promise.race([load(), new Promise((_, no) => setTimeout(() => no(new Error('no answer in time')), limit))]);
   if (navigator.onLine) {
-    const [text, who] = await hurry((n) => getModel('cloud', CALLER_MODELS[n], job).generateContent(prompt).then((r) => [r.response.text(), CALLER_MODELS[n]]), Math.min(2300, limit * 0.45), limit);
+    const rests = (m) => cooldown.get(m) > Date.now(), ready = CALLER_MODELS.filter((m) => !rests(m)), used = () => new Error('429: the free limit is used up for now');
+    if (!ready.length) throw used();
+    const ask = async (n) => {
+      const name = ready[n] || ready[0]; if (rests(name)) throw used();
+      try { return [(await getModel('cloud', name, job).generateContent(prompt)).response.text(), name]; } catch (err) { if (/\b429\b|quota/i.test(String(err?.message || err))) cooldown.set(name, Date.now() + 10 * 60000); throw err; }
+    };
+    const [text, who] = await hurry(ask, Math.min(2300, left() * 0.45), left());
     onWho(who); return text;
   }
   if ((await deviceStatus()) !== 'available') throw new Error('no internet, and no AI model on this device');

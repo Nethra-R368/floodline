@@ -15,6 +15,21 @@ A static web app (no build step) served from GitHub Pages. Everything runs in th
 | 7 | `scoreCase` (`js/core/priority.js`) | Points with labels (pregnant 40, medical 40, infant 25, elderly 20, disabled 20, neck water 35, terrace 20, waist 15, trapped 10, 3/person up to 15, +1 per 10 min unassigned up to 30, +3 per extra report up to 9, supplies-only −15). Time-critical (pregnant, medical, infant, neck-deep water) is raised to at least 70 = "critical". The order is advice for the volunteer. |
 | 8 | `buildState` (`js/core/store.js`) | Applies `claim` / `status` / `verify` events. Flags: stale (unclaimed 45 min), check (no update 90 min), says-safe, reshared, **double-claim** (two volunteers took it), **ai-doubt** (most of its posts look like a helpline to the AI — kept, sorted to the bottom). Location precision: exact (door no. + street) / street / locality / unknown, and whether the address was confirmed. |
 
+## The practice call
+
+One question from the volunteer goes through these steps (`js/core/caller.js`; no part of it needs the network except step 3):
+
+| Step | Code | What happens |
+|---|---|---|
+| 1 | `read` | Word lists find what was asked (area, street, water, people, risk, phone), repeated back, or promised. If they find nothing in a real question, Gemini may name the topic, and nothing else. |
+| 2 | `plan` | Decides what this caller says: at most two facts from the fact sheet, a "yes" or "no" to something read back, or just a reaction. A third question in one breath is lost, as on a real call. |
+| 3 | `linePrompt` → `callerReply` (`js/ai.js`) | Gemini gets the caller's character, the last lines and only the facts chosen in step 2. Two Flash-Lite models: the second is asked if the first is stuck for 2.3 s or out of free answers. After 5 s the call goes on without them. |
+| 4 | `checkLine` | Reads Gemini's line: every number, street, landmark, water level, head count, relative and risk must be on the sheet and must have been asked for. Phone numbers that are not on the sheet are hidden everywhere, even in the log. |
+| 5 | `take`, `written` | If the line fails or never comes: a line Gemini said at the same point in an earlier call, checked again, or else the written one. |
+| 6 | `review` | Compares the card with the fact sheet, and scores both with `scoreCase`, the board's own points, among the 38 requests of the first hour (`js/core/firsthour.js`). |
+
+`lines.html` lists every answer from the test calls (`js/core/practice_run.js`). `scripts/5_talk_to_gemini.js` plays the test calls in the browser, `6_practice_run.mjs` turns the marked rows into that list, and `7_break_lines.mjs` damages good lines on purpose and counts how many the check stops.
+
 ## Events and sync
 
 Every action is an immutable event with an id and time (`report`, `extract`, `claim`, `status`, `verify`; actions carry the volunteer's name and a device id). The board is rebuilt from the log (`buildState(events, now)` is a pure function), so:
@@ -28,14 +43,18 @@ What the server sees on a shared board: ciphertext, the board id, event ids (the
 ## The 2015 data (`scripts/`)
 
 1. `1_extract_candidates.py` — reads the RDF files of the CC0 archive, de-duplicates texts (34,717), keeps posts that mention being stuck / rescue / water / a vulnerable person **and** contain a phone number, and are not obvious offers (593).
-2. `2_build_stream.py` — anonymises (phone numbers → made-up numbers in the same format, same input → same output; @handles, links, door numbers, names next to numbers or after contact / call / Dr / Mr, and a listed set of names) and keeps the real times → `js/core/realstream.js` (520 after removing identical copies).
+2. `2_build_stream.py` — anonymises (phone numbers → made-up numbers in the same format, same input → same output; @handles, links, door numbers, names next to numbers or after contact / call / Dr / Mr, and a set of names found by reading; that set is not in this repository, because it would undo the replacing) and keeps the real times → `js/core/realstream.js` (520 after removing identical copies).
 3. `3_build_labelled_60.py` — random sample of 60 (seed 2015), anonymised with hand-written replacements, with the labels → `js/core/realset.js`.
 4. Gemini's raw answers are recorded from the live app (`js/core/realstream_ai.js`, `js/core/measured.js`); `js/core/evaluate.js` scores them with the current checks.
 
 ## Reproduce the numbers
 
 ```bash
-node --test test/core.test.mjs
+node --test test/*.test.mjs
+
+# the practice call: what happened in the test calls, and good lines damaged on purpose
+node --input-type=module -e "import { runSummary } from './js/core/practice_run.js'; console.log(runSummary(1));"
+node scripts/7_break_lines.mjs
 
 # accuracy on the 60 real posts (rules live; AI from recorded raw answers)
 node --input-type=module -e "
@@ -68,4 +87,5 @@ Re-recording the AI answers needs the live site (App Check) — Results page →
 | Cloud Gemini through Firebase AI Logic + App Check | "10 simulated boat teams" on the practice board |
 | Gemini Nano on the device, offline (tested on one laptop) | The 2015 replay uses *recorded* AI answers |
 | Offline app (service worker) | No real rescue outcomes; no deployment yet |
+| The 38 requests on the practice result (from the 2015 archive) | The practice callers: all eight are made up |
 | Encrypted shared board (tested with two browsers) | Locations are area centres unless an address is given |
