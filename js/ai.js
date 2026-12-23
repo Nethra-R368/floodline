@@ -101,21 +101,19 @@ export async function readPictureCloud(file, prompt) {
 /**
  * The practice caller's voice (js/core/caller.js): one prompt in, the model's JSON text out. Whatever comes back is checked there
  * before anybody sees it. A caller who takes ten seconds to answer is no caller, so only the two fast cloud models are asked, the
- * second one when the first is stuck or out of free quota (each has its own); then the model on this device, if Chrome has one
- * (also with no internet). onWho gets the cloud model's name or 'device'.
+ * second one when the first is stuck or out of free quota (each has its own), and after `limit` ms this gives up: the call then
+ * goes on with a line from an earlier call. With no internet, the model on this device answers, if Chrome has one.
+ * onWho gets the cloud model's name or 'device'.
  */
 const CALLER_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
-export async function callerReply(prompt, job = 'caller', onWho = () => {}) {
+export async function callerReply(prompt, job = 'caller', onWho = () => {}, { limit = 5000 } = {}) {
   if (!isConfigured()) throw new Error('AI is not set up on this copy');
   await load();
-  let last = new Error('no internet, and no AI model on this device');
   if (navigator.onLine) {
-    try {
-      const [text, who] = await hurry((n) => getModel('cloud', CALLER_MODELS[n], job).generateContent(prompt).then((r) => [r.response.text(), CALLER_MODELS[n]]));
-      onWho(who); return text;
-    } catch (err) { last = err; }
+    const [text, who] = await hurry((n) => getModel('cloud', CALLER_MODELS[n], job).generateContent(prompt).then((r) => [r.response.text(), CALLER_MODELS[n]]), Math.min(2300, limit * 0.45), limit);
+    onWho(who); return text;
   }
-  if ((await deviceStatus()) !== 'available') throw last;
+  if ((await deviceStatus()) !== 'available') throw new Error('no internet, and no AI model on this device');
   const text = (await getModel('device', CALLER_MODELS[0], job).generateContent(prompt)).response.text();
   onWho('device'); return text;
 }

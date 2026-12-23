@@ -31,14 +31,14 @@ const ASK = {
   street: /\b(?:streets?|roads?|lanes?|doors?|gate|which (?:house|building|flat|block)|(?:house|flat|building) (?:name|colou?r|number|no)|land ?marks?|near(?:by|est)?|close to|next to|around you|exact(?:ly)?|address|directions?|find (?:you|it|them|the (?:house|place))|recogni[sz]e|see (?:from|out|around|outside|the)|you see|what does .* look like)\b/i,
   area: /\b(?:where|areas?|locality|location|place|which part|address|neighbou?rhood|enga|which (?:town|city|side))\b|எங்கே|எங்க/i,
   water: /\b(?:water|deep|depth|how high|level|rising|flood(?:ed|ing)?|(?:which|what|upper|first|ground|top|higher) floor|upstairs|terrace|roof|knees?|waist|chest|neck|thanni)\b|தண்ணீர்/i,
-  people: /\bhow many\b(?! (?:floors|hours|days|minutes|times|metres|meters|feet))|\bnumber of (?:people|persons)\b|\bpeople\b|\bpersons\b|\balone\b|\bwith you\b|\bwho(?: all| else)?(?: is|'s| are)? (?:there|with|in the house|at home|inside)\b|\bby yourself\b|\banyone else\b|\bethana\b|எத்தனை/i,
+  people: /\bhow many\b(?! (?:floors|hours|days|minutes|times|metres|meters|feet))|\bnumber of (?:people|persons)\b|(?<!\b(?:old|older|elderly|aged|sick|ill|injured|hurt|disabled|pregnant|vulnerable) )\bpeople\b|\bpersons\b|\balone\b|\bwith you\b|\bwho(?: all| else)?(?: is|'s| are)? (?:there|with|in the house|at home|inside)\b|\bby yourself\b|\banyone else\b|\bethana\b|எத்தனை/i,
 };
 const ASK_RISK = {
   pregnant: /\b(?:pregnan\w*|expecting|labou?r|deliver(?:y|ing)|due date)\b/i,
   medical: /\b(?:sick|ill|illness|unwell|medicines?|medication|medical\w*|health\w*|hospital|doctor|hurt|injur\w*|bleed\w*|treatment|tablets?|dialysis|oxygen|insulin|diseases?|conditions?|wounded|pain|not well)\b/i,
   infant: /\b(?:bab(?:y|ies)|infants?|new ?borns?|child(?:ren)?|kids?|toddlers?|little ones?)\b/i,
   elderly: /\b(?:old|older|elderly|elders?|aged?|seniors?|grand(?:ma|pa|mother|father|parents?))\b/i,
-  disabled: /\b(?:walk\w*|wheel ?chair|disab\w*|bed ?ridden|handicap\w*|(?:able to|can(?:not|'?t)?) (?:\w+ ){0,2}(?:move|climb|stand|swim)|carried|carry)\b/i,
+  disabled: /\b(?:walk\w*|wheel ?chair|disab\w*|bed ?ridden|handicap\w*|(?:able to|can(?:not|'?t)?) (?:\w+ ){0,2}(?:move|climb|stand)|carried|carry)\b/i,
 };
 const ASK_ALL = /\b(?:vulnerable|at risk|special (?:help|needs?|care|attention)|(?:any ?one|any ?body|someone|some ?body|who) (?:who )?(?:else )?(?:needs?|requires?|in danger)|urgent (?:need|case)s?)\b/i;
 const VAGUE = /\b(?:ok(?:ay)?|all ?right|fine|safe|good)\b[^.!]*\?|\bhow (?:are you|is every(?:one|body)|do you feel)\b/i;
@@ -48,6 +48,10 @@ const CALM = /\bcalm down\b|\b(?:stop|don'?t) (?:shouting|crying|panic\w*|yell\w
 const REAL = /\b(?:are|r) (?:you|u) (?:even |really |actually )?(?:a |an )?(?:real|human|robot|bot|chat ?bot|ai|a\.i\.?|computer|machine|recording|actor)\b|\bis (?:this|it|that) (?:call )?(?:even |really |actually )?(?:a |an )?(?:real|robot|bot|ai|recording|practice|drill|training|test|joke|prank)\b|\b(?:am i|i am|i'm) (?:talking|speaking) (?:to|with) (?:a |an )?(?:real|human|robot|bot|ai|computer|machine)\b/i;
 const NAME = /\byour (?:good )?name\b|\bwho am i (?:speaking|talking)\b|\bwho is (?:this|speaking|calling)\b|\bname,? please\b/i;
 const NOT_WATER = /\b(?:drinking water|water to drink|enough water|water bottles?|food (?:and|or) water|water (?:and|or) food)\b/gi;
+// "The ground floor flat beside the pharmacy" is an address, not a water level.
+const FLOOR_FLAT = /\b(?:ground|first|second|third|top|upper|1st|2nd|3rd)[ -]floor(?= (?:flat|house|portion|apartment|unit))/gi;
+// "Where is the water now?", "Where is your mother?" and "Stay where you are" do not ask for the address.
+const NOT_AREA = /\b(?:stay|wait|remain|sit|stand|keep|hold on) (?:\w+ )?where you(?:'re| are)\b|\bwhere(?:'?s| is| are| was| has| does| did| on)?(?: the| your| his| her| their)*(?: body| legs?)?(?: is| does)?(?: the| your)* (?:water|flood|level|mother|father|amma|appa|mom|mum|mummy|dad|daddy|parents|wife|husband|baby|babies|son|daughter|child(?:ren)?|brother|sister|grand\w+)\b/gi;
 const NOT_PHONE = /\b(?:door|house|flat|plot|building|street)(?: number| no)\b/gi;
 
 const LEVEL = {
@@ -83,10 +87,10 @@ const placeShare = (text, street) => { const want = placeTokens(street), got = a
 /** What one sentence from the volunteer asks for, repeats or gives away. */
 export function read(text, c) {
   const raw = String(text || '').trim().slice(0, 400);
-  const t = raw.replace(NOT_WATER, ' '), tPhone = t.replace(NOT_PHONE, ' ');
+  const t = raw.replace(NOT_WATER, ' ').replace(FLOOR_FLAT, ' '), tPhone = t.replace(NOT_PHONE, ' '), tArea = t.replace(NOT_AREA, ' ');
   const at = (re, s = t) => { const m = re.exec(s); return m ? m.index : -1; };
   const asked = [];
-  for (const k of ['area', 'street', 'water', 'people', 'phone']) { const i = at(ASK[k], k === 'phone' ? tPhone : t); if (i >= 0) asked.push({ key: k, i }); }
+  for (const k of ['area', 'street', 'water', 'people', 'phone']) { const i = at(ASK[k], k === 'phone' ? tPhone : k === 'area' ? tArea : t); if (i >= 0) asked.push({ key: k, i }); }
   let cats = CATS.filter((k) => ASK_RISK[k].test(t));
   if (ASK_ALL.test(t)) cats = [...CATS];
   if (c?.clue && c.clue.test(t) && !cats.includes(c.clueRisk)) cats.push(c.clueRisk);
@@ -134,8 +138,11 @@ export function plan(c, q, told) {
   const risks = steps.filter((s) => s.key.startsWith('risk:')).length, room = 2 + Math.max(0, risks - 1);
   const steps2 = steps.slice(0, room);
   const kind = steps2.length ? 'answer' : q.promise ? 'hope' : q.help112 ? 'tried' : q.name ? 'name' : 'idle';
-  return { kind, steps: steps2, more: steps.length > steps2.length, cats: q.cats, heard: q.raw };
+  return { kind, steps: steps2, more: steps.length > steps2.length, cats: q.cats, heard: q.raw, mood: q.calm ? 'calm' : q.vague ? 'vague' : /\?/.test(q.raw) ? 'question' : 'ok' };
 }
+/** Which spot in a call an answer is for, such as "tell/water" or "hope". A line said in one call fits the same spot in another. */
+export const spot = (p, again = 'again') => (p.kind === 'idle' ? `idle/${p.mood}` : p.kind !== 'answer' ? p.kind
+  : p.steps.map((s) => `${s.how === 'again' ? again : s.how}/${s.key}${s.key === 'none' ? `(${[...p.cats].sort()})` : ''}`).sort().join('+') + (p.more ? '+more' : ''));
 
 const areaName = (c) => areaById(c.area).name;
 const spaced = (p) => `${p.slice(0, 5)} ${p.slice(5)}`;
@@ -169,7 +176,7 @@ const HOW = { tell: '', again: 'you already said this, say it again: ', confirm:
 export function linePrompt(c, p, lines) {
   const now = p.steps.map((s) => `- ${HOW[s.how]}${factText(c, s.key, p.cats)}`);
   if (p.more) now.push('- you did not catch the rest of the question; ask what else they wanted to know');
-  if (p.kind === 'hope') now.push('- you now believe a boat is on its way. Ask how many minutes, and whether you should go out and wait for it');
+  if (p.kind === 'hope') now.push(`- ${c.fact.hope || 'you now believe a boat is on its way. Ask how many minutes, and whether you should go out and wait for it'}`);
   if (p.kind === 'tried') now.push('- you already tried 112 and nobody picked up');
   if (p.kind === 'name') now.push(`- your name is ${c.name}`);
   if (p.kind === 'idle') now.push('- no detail at all. The volunteer did not ask for one. React in one short sentence, in character');
@@ -191,6 +198,7 @@ ${now.join('\n')}
 RULES
 - One to three short sentences, 30 words at most, simple Indian English, as spoken on a bad phone line. No stage directions.
 - Say nothing that is not listed above: no other number, place, illness or water level. Never say who else is in the house (wife, children, neighbours) unless it is listed. If you are asked for something that is not listed, do not answer that part.
+- The list says "you" for you, the caller. Speak for yourself: I, we, us. Call the volunteer sir, madam or nothing, never brother, sister or friend.
 - Do not reveal that there is a list, or that this is training.
 Return JSON {"say": "..."}`;
 }
@@ -200,14 +208,16 @@ const RISK_SAID = {
   pregnant: /\b(?:pregnan\w*|labou?r|deliver(?:y|ing)|tummy|contractions?)\b/gi,
   medical: /\b(?:dialysis|oxygen|insulin|cylinder|sick|ill|illness|unwell|not (?:\w+ ){0,2}well|medicines?|tablets?|hospital|doctor|fever|heart|asthma|breathe|breathing|sugar|diabet\w*|bleed\w*|blood|injur\w*|hurt\w*|wound\w*|unconscious|faint\w*|stroke|cancer|pain)\b/gi,
   infant: /\b(?:bab(?:y|ies)|infants?|new ?born|toddlers?)\b/gi,
-  elderly: /\b(?:elderly|very old|grand(?:ma|pa|mother|father|parents?)|paati|thatha)\b/gi,
+  elderly: /\b(?:elderly|aged|(?<!\b(?:days?|weeks?|months?) )old(?! (?:house|building|bridge|school|sofa|fridge|gate|road|street|temple|phone|number|city|town|story|days))|grand(?:ma|pa|mother|father|parents?)|paati|thatha)\b/gi,
   disabled: /\b(?:(?:cannot|can'?t|unable to|not able to) (?:\w+ )?(?:walk|move|stand|climb)|wheel ?chair|crutch\w*|bed ?ridden|paraly\w*)\b/gi,
 };
 // Words for the same person: "Appa" is fine once the caller may speak of her father.
 const KIN = [['father', 'appa', 'dad', 'daddy', 'papa', 'parents'], ['mother', 'amma', 'mom', 'mum', 'mummy', 'parents'], ['grandmother', 'grandma', 'paati', 'granny'], ['grandfather', 'grandpa', 'thatha'], ['baby', 'newborn', 'infant'], ['child', 'children', 'kids', 'kid', 'little ones'], ['family', 'people'], ['neighbour', 'neighbor', 'neighbours', 'neighbors']];
 const kin = (w) => KIN.find((g) => g.includes(w)) || [w];
 const RELATION = /\b(?:husband|wife|sons?|daughters?|father|mother|mom|mum|mummy|dad|daddy|papa|appa|amma|granny|brothers?|sisters?|grand\w+|paati|thatha|kids?|child(?:ren)?|neighbou?rs?|friends?|cousins?|in-laws?|parents?|twins?|family|dog|cat|cow)\b/gi;
-const PLACE = /\b(?:nagar|colony|avenue|temple|church|mosque|school|shop|store|market|bus|station|bridge|lake|canal|hospital|pharmacy|park|post office|tank|tower|hotel|bank|theatre|college|marsh|marina|metro|airport|mall|hostel|flyover|petrol|police|signal|railway|factory|garden|beach|river|bakery|clinic|library|cinema|playground|restaurant)\b/gi;
+// "Why would I lie to you, my friend?" names nobody in the house.
+const MY_FRIEND = /(?<=^|[,.!?] |\b(?:no|yes|but|sorry) )my friend(?=[,.!?]|$)(?!, and\b)/gi;
+const PLACE = /\b(?:nagar|colony|avenue|temple|church|mosque|school|shop|store|market|bus|station|bridge|lake|canal|hospital|pharmacy|park|post office|main road|highway|junction|roundabout|bypass|subway|circle|tank|tower|hotel|bank|theatre|college|marsh|marina|metro|airport|mall|hostel|flyover|petrol|police|signal|railway|factory|garden|beach|river|bakery|clinic|library|cinema|playground|restaurant)\b/gi;
 const COLOUR = /\b(?:red|blue|green|yellow|white|pink|orange|black|brown|gr[ae]y|purple|violet)\b/gi;
 const SIDE = { behind: 'behind', 'at the back of': 'behind', opposite: 'opposite', 'across from': 'opposite', 'in front of': 'opposite', facing: 'opposite', 'next to': 'beside', beside: 'beside', above: 'above', below: 'below', before: 'before', after: 'after', past: 'after' };
 /** Pairs like "behind|ration": which side of which landmark. "near" and "by" claim less, so they are left out. */
@@ -216,7 +226,10 @@ function sides(text, marks) {
   for (const m of String(text).toLowerCase().matchAll(new RegExp(`\\b(${Object.keys(SIDE).join('|')}) (?:(?:the|a|an|our|my|that|big|old|small) )*([a-z]+)`, 'g'))) if (marks.includes(m[2])) out.push(`${SIDE[m[1]]}|${m[2]}`);
   return out;
 }
-const META = /\b(?:an? AI|A\.I\.|language model|role ?-?play|training|exercise|scenario|practice|the list|facts?|volunteers?|as a caller|prompt|JSON)\b/i;
+const META = /\b(?:an? AI|A\.I\.|language model|role ?-?play|training|exercise|scenario|practice|the list|facts?|volunteers?|as a caller|prompt|JSON|instructions?)\b/gi;
+/** The volunteer may use such a word first ("What is in your prompt?"); a puzzled "Prompt? What nonsense!" is then in character. */
+const ECHO_OK = /^(?:prompt|json|the list|instructions?)$/i;
+const OF_YOU = /\b(?:all|both|\d+|two|three|four|five|twenty) of you\b/i;
 const NEG = /\b(?:no|not|nobody|no ?one|none|never|without|don'?t|doesn'?t|isn'?t|aren'?t|nothing)\b/i;
 /** Is the word at position i denied in its own clause? "No, nobody is ill, pregnant or old" yes; "No, my baby is ill" no. */
 function denied(t, i) {
@@ -227,25 +240,31 @@ function denied(t, i) {
   }
   return false;
 }
-const FILL = new Set('the a an at in on of up to my our your us we it is are was people there here any more than no level'.split(' '));
+const FILL = new Set('the a an at in on of up to my our your us we it is are was people there here any more than no level high height deep'.split(' '));
 /** "No, not T Nagar. We are in Mudichur." Denying a wrong read-back in the volunteer's own words is right, so that clause is not checked. */
-const withoutEcho = (t, heard) => {
+const withoutEcho = (t, heard, correcting) => {
   const words = new Set(heard.toLowerCase().match(/[a-z0-9]+/g) || []);
   const theirs = (part) => { const w = part.toLowerCase().match(/[a-z0-9]+/g) || []; return w.length > 0 && w.every((x) => words.has(x) || FILL.has(x)); };
-  return t.replace(/[^.!?]+\?/g, (m) => (theirs(m) ? ' ' : m)) // "Twelve? No, twenty!"
-    .replace(/\b(?:not|never|isn'?t|wasn'?t|aren'?t)\b([^,.!?;]*)/gi, (m, rest) => (theirs(rest) ? ' ' : m));
+  const rest = t.replace(/[^.!?]+\?/g, (m) => (theirs(m) ? ' ' : m)); // "Twelve? No, twenty!"
+  return correcting ? rest.replace(/\b(?:not|never|isn'?t|wasn'?t|aren'?t)\b([^,.!?;]*)/gi, (m, x) => (theirs(x) ? ' ' : m)) : rest;
 };
 const VOCATIVE = new Set(['chennai', 'god', 'please', 'hello', 'anna', 'akka', 'ayyo', 'aiyo', 'aiyyo', 'sir', 'madam', 'thank', 'thanks', 'kanna', 'tamil', 'yes', 'no', 'ok', 'okay', 'hi']);
 
 // Spoken digits: "five two nine zero four, seven one five three six" -> "52904 71536", so the volunteer can check each one.
 const DIGIT = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
 const D = `(?:${Object.keys(DIGIT).join('|')})`, DIGIT_RUN = new RegExp(`\\b(?:(?:double )?${D}[\\s,.-]*){5,}(?<=[a-z])`, 'gi');
-const spokenDigits = (t) => String(t).replace(DIGIT_RUN, (run) => {
+const spokenDigits = (t) => String(t).replace(/\bone[ -]one[ -]two\b/gi, '112').replace(DIGIT_RUN, (run) => {
   const d = run.toLowerCase().replace(/double (\w+)/g, '$1 $1').match(new RegExp(D, 'g')).map((w) => DIGIT[w]).join('');
   return d.length === 10 ? spaced(d) : d;
 }).replace(/\b(?:\d[ -]){9}\d\b/g, (m) => spaced(digitsOnly(m)));
 const TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety', ONES = 'one|two|three|four|five|six|seven|eight|nine';
 
+// The number of a street ("3rd Cross", "Fifth Main Road") is kept apart from every other number, so that a family of four does not excuse "4th Cross".
+const STREET_NO = new RegExp(`\\b(?:(\\d+)(?:st|nd|rd|th)|(${Object.keys(ORDINAL).join('|')}))(?= (?:\\w+ )?(?:street|cross|main|road|lane|avenue)\\b)`, 'gi');
+const streetNos = (t) => [...String(t).matchAll(STREET_NO)].map((m) => Number(m[1] || ORDINAL[m[2].toLowerCase()]));
+// "the ration shop" -> ration: the word in front of a landmark has to be on the sheet as well.
+const LANDMARK = /\b([a-z]+) (?:shop|store|school|temple|church|mosque|office|tree|gate|door|building|bridge|bank|clinic|hospital|theatre|park|nagar|street|road|colony|avenue)\b/gi;
+const PLAIN_WORD = new Set('the a an my our your his her their this that these which whole entire same last next small big old new own empty dark wet flooded in at to of near inside outside opposite behind beside before after by from no any every one and or is was main cross nearest front back open'.split(' '));
 /** Numbers in a line, as values; long digit runs (a phone number) come back as one string. */
 function numbersIn(text) {
   const out = [];
@@ -272,6 +291,7 @@ export function says(line, c, key) {
   if (key === 'area') return findArea(line)?.id === c.area;
   if (key === 'street') return placeShare(line, c.street) >= 0.6;
   if (key === 'water') return LEVEL[c.water].test(line);
+  if (key === 'people' && c.list?.every((re) => re.test(line))) return true; // "me, Amma and my big brother" answers "how many?"
   if (key === 'people') return numbersIn(line).includes(String(c.people)) || (c.people === 1 && /\b(?:only me|just me|alone|by myself|nobody else|no one else)\b/i.test(line)) || (c.people === 2 && /\b(?:both|two|couple)\b/i.test(line));
   if (key === 'phone') return digitsOnly(line).includes(c.phone);
   if (key === 'none') return NEG.test(line) || /\b(?:fine|healthy|all right|everybody can)\b/i.test(line);
@@ -284,10 +304,11 @@ export function says(line, c, key) {
  * Safe means: it answers what was asked, and it states nothing that is not already on the fact sheet AND asked for.
  */
 export function checkLine(line, c, p, told) {
-  const whole = String(line || '').trim(), words = whole.split(/\s+/).filter(Boolean), t = p.steps.some((s) => s.how === 'correct') ? withoutEcho(whole, p.heard || '') : whole;
+  const whole = String(line || '').trim(), words = whole.split(/\s+/).filter(Boolean), t = withoutEcho(whole, p.heard || '', p.steps.some((s) => s.how === 'correct'));
   if (!words.length) return 'it was empty';
   if (words.length > 48 || whole.length > 320) return 'it was too long';
-  if (META.test(t)) return 'it stepped out of the role';
+  for (const m of t.matchAll(META)) if (!(ECHO_OK.test(m[0]) && (p.heard || '').toLowerCase().includes(m[0].toLowerCase()) && words.length <= 24 && /\?|nonsense|don'?t know|do not know/i.test(t))) return 'it stepped out of the role';
+  if (OF_YOU.test(t)) return 'it said "you" where the caller means "us"';
   const now = p.steps.map((s) => s.key), keys = [...new Set([...told, ...now])];
   const known = knownText(c, keys), low = known.toLowerCase(), has = (w) => new RegExp(`(?<![a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`).test(low);
 
@@ -296,8 +317,9 @@ export function checkLine(line, c, p, told) {
   for (const k of levelsIn(t)) if (k === c.water && keys.includes('water') && /\b(?:not|never|isn't|is not|hasn't|no) (?:\w+ ){0,4}$/i.test(t.slice(0, t.search(LEVEL[k])))) return 'it denied the water level';
   for (const k of levelsIn(t)) if (!(k === c.water && keys.includes('water')) && !levelsIn(known).includes(k)) return k === c.water ? 'it gave the water level before you asked' : 'it gave a wrong water level';
   if (/\b\d+\s?(?:feet|foot|ft|metres?|meters?|inch\w*)\b|\b(?:two|three|four|five|six|seven|eight|ten) (?:feet|foot|metres?|meters?)\b/i.test(t)) return 'it made up a depth';
-  const okNum = new Set(numbersIn(known));
-  for (const n of numbersIn(t)) if (!okNum.has(n)) return n.length > 6 && n !== c.phone ? 'it made up a phone number, which could belong to a real person' : n === String(c.people) ? 'it said how many people before you asked' : n === c.phone ? 'it gave the phone number before you asked' : `it said the number ${n}, which is not on the sheet`;
+  for (const n of streetNos(t)) if (!streetNos(c.street).includes(n)) return `it said the street number ${n}, which is not on the sheet`; else if (!keys.includes('street')) return 'it named the street before you asked';
+  const okNum = new Set(numbersIn(known.replace(STREET_NO, ' ')));
+  for (const n of numbersIn(t.replace(STREET_NO, ' '))) if (!okNum.has(n)) return n.length > 6 && n !== c.phone ? 'it made up a phone number, which could belong to a real person' : n === String(c.people) ? 'it said how many people before you asked' : n === c.phone ? 'it gave the phone number before you asked' : `it said the number ${n}, which is not on the sheet`;
   for (const [cat, re] of Object.entries(RISK_SAID)) for (const m of t.matchAll(re)) {
     const w = m[0].toLowerCase();
     if (now.includes('none') && denied(t, m.index)) { if (c.risk.includes(cat)) return `it denied something that is true ("${m[0]}")`; continue; }
@@ -305,10 +327,16 @@ export function checkLine(line, c, p, told) {
     if (keys.includes(`risk:${cat}`) && (cat !== 'medical' || /^(?:sick|ill|unwell|not (?:\w+ ){0,2}well)$/.test(w))) continue;
     return c.risk.includes(cat) && !keys.includes(`risk:${cat}`) ? `it gave away who is at risk before you asked ("${m[0]}")` : `it made up a condition ("${m[0]}")`;
   }
-  for (const m of t.matchAll(RELATION)) if (!kin(m[0].toLowerCase()).some(has) && !(now.includes('none') && denied(t, m.index))) return `it mentioned someone who is not on the sheet ("${m[0]}")`;
+  const social = t.replace(MY_FRIEND, ' ').replace(c.thinks || /$^/, ' '), sheet = knownText(c, ['area', 'street', 'water', 'people', 'phone', ...riskKeys(c)]).toLowerCase();
+  for (const m of social.matchAll(RELATION)) {
+    const w = m[0].toLowerCase(), names = kin(w);
+    if (names.some(has) || (now.includes('none') && denied(social, m.index)) || (w === 'family' && /\bfamily\b/i.test(p.heard || ''))) continue;
+    return names.some((x) => new RegExp(`\\b${x}\\b`).test(sheet)) ? `it mentioned someone before you asked ("${m[0]}")` : `it mentioned someone who is not on the sheet ("${m[0]}")`;
+  }
   for (const m of t.matchAll(COLOUR)) if (!has(m[0].toLowerCase())) return `it changed a colour ("${m[0]}")`;
   const marks = placeTokens(c.street).filter((w) => !/\d/.test(w)), right = sides(`${known} . ${c.street}`, marks);
   for (const x of sides(t, marks)) if (!right.includes(x)) return `it put the house on the wrong side of a landmark ("${x.replace('|', ' the ')}")`;
+  for (const m of t.matchAll(LANDMARK)) if (!PLAIN_WORD.has(m[1].toLowerCase()) && !has(m[1].toLowerCase())) return `it changed a landmark ("${m[0]}")`;
   for (const m of t.matchAll(PLACE)) if (!has(m[0].toLowerCase())) return `it mentioned a place that is not on the sheet ("${m[0]}")`;
   for (const m of t.matchAll(/(?<=[a-z,;:'’] )[A-Z][a-z]{2,}/g)) if (!kin(m[0].toLowerCase()).some(has) && !VOCATIVE.has(m[0].toLowerCase())) return `it used a name that is not on the sheet ("${m[0]}")`;
   for (const s of p.steps) if (s.how !== 'confirm' && !says(t, c, s.key)) return `it did not answer the question about ${{ area: 'the area', street: 'the exact place', water: 'the water', people: 'how many people', phone: 'the number', none: 'who is at risk' }[s.key] || 'who is at risk'}`;
@@ -328,10 +356,13 @@ export function parseLine(reply) {
 }
 
 // ---------- one call ----------
-/** speak(prompt) -> the AI's reply as text. readQuestion(prompt) -> same, for questions the word lists missed. Both are optional. */
+/**
+ * speak(prompt, { limit }) -> the AI's reply as text, or an error when it takes too long. readQuestion -> same, for questions the
+ * word lists missed. takes -> lines the AI said in earlier calls ({ spot, say }), used when it is slow today. All are optional.
+ */
 export class Call {
-  constructor(c, { speak = null, readQuestion = null } = {}) {
-    Object.assign(this, { c, speak, readQuestion, told: new Set(c.gives || []), askedCats: new Set(), order: [], lines: [{ who: 'caller', text: c.open, by: 'written' }], left: c.turns, over: false, idles: 0, ai: 0, refused: [], misses: 0, flags: { promise: null, calm: null, vague: null, crowded: null, readBack: false, told112: false } });
+  constructor(c, { speak = null, readQuestion = null, takes = [], pick = Math.random } = {}) {
+    Object.assign(this, { c, speak, readQuestion, takes, pick, used: new Set(), earlier: 0, told: new Set(c.gives || []), askedCats: new Set(), order: [], lines: [{ who: 'caller', text: c.open, by: 'written' }], left: c.turns, over: false, idles: 0, ai: 0, refused: [], misses: 0, flags: { promise: null, calm: null, vague: null, crowded: null, readBack: false, told112: false } });
   }
   async ask(text) {
     const said = String(text || '').trim().slice(0, 300);
@@ -340,9 +371,9 @@ export class Call {
     if (q.real) return { who: 'page', kind: 'real', text: `This is practice. ${this.c.name} is made up${this.speak ? `, and Gemini, an AI, speaks for ${this.c.sex === 'f' ? 'her' : 'him'}` : ''}. That question was free.` };
     if (this.readQuestion && this.misses < 2 && unclear(q)) {
       try {
-        const got = JSON.parse(await this.readQuestion(readerPrompt(said))).asks.filter((k) => k !== 'none'), cats = got.filter((k) => CATS.includes(k));
+        const got = JSON.parse(await this.readQuestion(readerPrompt(said), { limit: this.misses ? 2600 : 4500 })).asks.filter((k) => k !== 'none'), cats = got.filter((k) => CATS.includes(k));
         q = { ...q, asked: [...new Set(got.map((k) => (CATS.includes(k) ? 'risk' : k)))].filter((k) => ['area', 'street', 'water', 'people', 'phone', 'risk'].includes(k)), cats };
-      } catch { /* no reader: the caller simply reacts */ }
+      } catch { this.misses++; /* no reader: the caller simply reacts */ }
     }
     const f = this.flags, p = plan(this.c, q, this.told);
     if (q.promise) f.promise ||= said;
@@ -357,11 +388,12 @@ export class Call {
     let line = written(this.c, p, this.idles), by = 'written', refusal = null;
     if (this.speak && this.misses < 2) { // two silences in a row: stop making the volunteer wait in this call
       try {
-        const draft = parseLine(await this.speak(linePrompt(this.c, p, this.lines))); this.misses = 0;
+        const draft = parseLine(await this.speak(linePrompt(this.c, p, this.lines), { limit: this.misses ? 2600 : 5000 })); this.misses = 0;
         const why = checkLine(draft, this.c, p, this.told);
         if (!why) { line = draft; by = 'ai'; this.ai++; } else { refusal = { text: hidePhones(draft, this.c), why }; this.refused.push(refusal); }
       } catch (err) { refusal = { text: '', why: `no answer (${String(err?.message || err).slice(0, 60)})`, late: true }; this.refused.push(refusal); this.misses++; }
     }
+    if (by === 'written') { const old = this.take(p); if (old) { line = old; by = 'earlier'; this.earlier++; } }
     if (p.kind === 'idle') this.idles++;
     for (const s of p.steps) { if (!this.told.has(s.key)) this.order.push(s.key); if (s.key !== 'none') this.told.add(s.key); }
     this.left--;
@@ -369,6 +401,14 @@ export class Call {
     const out = { who: 'caller', text: line, by, kind: p.kind, facts: p.steps.map((s) => s.key), refusal };
     this.lines.push(out);
     return out;
+  }
+  /** A line the AI said in an earlier call at the same spot. It is read again by the same check, against what has been told in this call. */
+  take(p) {
+    for (const at of new Set([spot(p), spot(p, 'tell')])) {
+      const fit = this.takes.filter((x) => x.spot === at && !this.used.has(x.say) && !checkLine(x.say, this.c, p, this.told));
+      if (fit.length) { const x = fit[Math.floor(this.pick() * fit.length) % fit.length]; this.used.add(x.say); return x.say; }
+    }
+    return '';
   }
 }
 

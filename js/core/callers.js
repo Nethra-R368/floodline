@@ -4,6 +4,8 @@
 // say.*   what the caller says when the AI is not used (or when its line is refused)
 // fact.*  the same facts, as told to the AI, and only once the volunteer has asked for them
 // gives   facts already given away in the first line
+// list    if the line names all of these, it has said how many people there are
+// thinks  words that fit only what the caller mistakes you for (Kamala takes you for her son)
 // clue    a question about a person that leads to the hidden risk ("Where is your mother?")
 export const CALLERS = [
   {
@@ -38,7 +40,7 @@ export const CALLERS = [
     who: 'Selvam, a soft-spoken man of about sixty. Very polite. Plays everything down and is sorry for the trouble.',
     area: 'saidapet', street: 'Pillaiyar Koil Street, the yellow house opposite the post office', water: 'neck', people: 2, risk: ['elderly'], phone: '5290471536',
     fact: {
-      water: 'when you stand, the water is at your neck; the two of you are sitting on the kitchen shelf, and you call that all right for now',
+      water: 'when you stand, the water is at your neck; you are sitting up on the kitchen shelf, and you call that all right for now',
       people: 'there are only the two of you (do not say who the other one is)',
       risk: { elderly: 'your mother is 81, and she does not like to complain' },
       phone: 'they can call this same number',
@@ -69,6 +71,7 @@ export const CALLERS = [
       risk: { pregnant: 'Amma has a baby in her tummy and she says it hurts a lot now' },
       phone: "it is Amma's number, written on the wall",
     },
+    list: [/\b(?:me|I)\b/, /\b(?:amma|mother|mummy)\b/i, /\bbrother\b/i],
     open: 'Hello? Amma said to call this number. Is this the boat people?',
     say: {
       area: 'Mudichur. We live in Mudichur.',
@@ -81,7 +84,7 @@ export const CALLERS = [
       hope: 'Amma, they are coming! Can we go outside and wait?',
       yes: 'Yes.', no: 'No!', none: 'No. Only us.',
     },
-    clue: /\b(?:amma|mother|mom|mum|mummy|crying|grown ?-?up|adult)\b/i, clueRisk: 'pregnant',
+    clue: /\b(?:amma|mother|mom|mum|mummy|crying|grown ?-?up|adult|hurt\w*|pain|sick|ill|unwell|not well)\b/i, clueRisk: 'pregnant', // a child asked "is anyone sick?" would say this
     hint: 'You could hear somebody crying. With a child on the line, ask: where is your mother, and is she all right?',
   },
   {
@@ -132,6 +135,7 @@ export const CALLERS = [
       hope: 'Good, good. Then I will go and open the front door.',
       yes: 'Yes, kanna.', no: 'No, no, kanna.', none: 'No, kanna. Nothing like that.',
     },
+    thinks: /\byour (?:own )?(?:mother|amma)\b/gi,
     hint: 'One quiet old voice is easy to put at the bottom. She is alone, 83, and cannot walk.',
   },
   {
@@ -145,7 +149,9 @@ export const CALLERS = [
       people: 'it is just the two of them',
       risk: { medical: 'your mother is on oxygen at home, and the cylinder was already half empty this morning' },
       phone: 'they should not call you, you are no use there; they should call the neighbour of your parents',
+      hope: 'you now believe a boat is on its way to your parents. Ask how many minutes, and whether you should tell them to go down and wait outside',
     },
+    list: [/\b(?:mother|amma|mom|parents)\b/i, /\b(?:father|appa|dad|parents)\b/i],
     open: 'Hi, I am calling from Bangalore. My parents are alone in their flat in Chennai, and the line was cut while we were talking.',
     say: {
       area: 'They are in Ashok Nagar.',
@@ -173,6 +179,7 @@ export const CALLERS = [
       risk: { infant: 'your baby is twelve days old' },
       phone: 'they can call this number, but softly',
     },
+    list: [/\bhusband\b/i, /\b(?:me|I|myself)\b/, /\bbaby\b/i],
     open: 'Please speak softly. The baby has just gone to sleep.',
     say: {
       area: 'In Perungudi.',

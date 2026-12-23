@@ -14,6 +14,8 @@ let sound = store.get('floodline.practice.sound') !== 'off', useAi = params.get(
 // The AI is an extra. If it cannot load, the caller speaks the written lines and everything else still works.
 const ai = useAi ? import('./ai.js').then((m) => { m.warmCaller().catch(() => {}); return m; }) : null;
 ai?.catch(() => {});
+// Lines Gemini said in earlier calls, all read by hand. They step in when it is slow today, so nobody waits on a dead line.
+let takes = []; if (useAi) import('./core/practice_run.js').then((m) => { takes = m.takes(); }).catch(() => {});
 let history = [], call = null, next = pickNext([]), who = '';
 const forced = callerById(params.get('caller')); if (forced) next = { caller: forced, why: '' };
 
@@ -66,7 +68,7 @@ function ring() {
   show(`<section class="ring"><div>
     <h1 tabindex="-1">${n ? `Call ${n + 1}. Someone else needs you.` : 'The first frightened caller you answer should not be a real one.'}</h1>
     ${n ? `<p class="lead">${esc(next.why || 'A new caller, a new house.')}</p><p class="small">Same rules: ask, write while you listen, and send the card before the battery dies.</p>`
-    : `<p class="lead">When a flood hits, people who have never taken an emergency call take hundreds in one night. Practise on a made-up caller first. Ask short questions, write down what you hear, and see where your notes would put this family among 38 real requests from the 2015 Chennai flood.</p>
+    : `<p class="lead">When a flood hits, volunteers who have never taken an emergency call start taking them. Practise on a made-up caller first. Ask short questions, write down what you hear, and see where your notes would put this family among 38 real requests from the 2015 Chennai flood.</p>
        <p class="small">Takes two minutes. No account. Gemini gives the caller a voice, and every line is checked before you see it.</p>`}</div>
     <div class="night"><div class="meta"><div><b><span class="pulse"></span>Unknown number</b>is calling</div>${battery(c.turns, c, false)}</div><p class="hears">${esc(c.hears)}</p><button class="answer" id="answer" type="button">Answer</button></div></section>`);
   $('#answer').addEventListener('click', () => talk(c));
@@ -75,8 +77,8 @@ function ring() {
 // ---------- during ----------
 function talk(c) {
   who = '';
-  const reply = (job) => async (prompt) => (await ai).callerReply(prompt, job, (w) => { who = w; });
-  call = new Call(c, useAi ? { speak: reply('caller'), readQuestion: reply('question') } : {});
+  const reply = (job) => async (prompt, o) => (await ai).callerReply(prompt, job, (w) => { who = w; }, o);
+  call = new Call(c, useAi ? { speak: reply('caller'), readQuestion: reply('question'), takes: takes.filter((x) => x.id === c.id) } : {});
   show(`<section class="call"><div class="night"><div class="meta"><div><b id="name">Unknown caller</b>${esc(c.hears)}</div>${battery(call.left, c)}</div>
     <div class="voice"><p class="you" id="you"></p><p class="line" id="line" role="status"></p></div>
     <form class="say-row" id="ask"><input id="q" type="text" maxlength="240" autocomplete="off" aria-label="What you say to the caller" placeholder="What do you ask first?"><button type="button" id="mic" aria-pressed="false">Speak</button><button class="ask">Ask</button></form>
@@ -101,7 +103,8 @@ function talk(c) {
     type(line, a.text); speak(a.text, c); q.placeholder = 'What else do you need to know?';
     if (a.kind === 'name') $('#name').textContent = c.name;
     $('#bat').outerHTML = battery(call.left, c);
-    $('#by').textContent = a.by === 'ai' ? `Spoken by ${who === 'device' ? 'Gemini Nano on this device' : 'Gemini'}, checked before you saw it.` : a.refusal ? (a.refusal.late ? 'Gemini could not answer just now, so a written line was used.' : 'Gemini said something it should not have, so a written line was used.') : 'There is no scroll-back, as on a real phone.';
+    const instead = a.by === 'earlier' ? 'this is a line it said in an earlier call' : 'a written line was used';
+    $('#by').textContent = a.by === 'ai' ? `Spoken by ${who === 'device' ? 'Gemini Nano on this device' : 'Gemini'}, checked before you saw it.` : a.refusal && !a.refusal.late ? `Gemini said something it should not have, so ${instead}.` : useAi ? `Gemini is slow just now, so ${instead}.` : 'There is no scroll-back, as on a real phone.';
     if (call.over) dead(); else q.focus({ preventScroll: true });
   }
   function dead() {
@@ -184,16 +187,17 @@ function verdict(r) {
 }
 function result(card) {
   const c = call.c, r = review(call, card); history.push(r); next = pickNext(history); const first = history[0], n = history.length;
-  const refused = call.refused.filter((x) => !x.late), late = call.refused.length - refused.length, answers = call.lines.filter((l) => l.facts).length;
+  const refused = call.refused.filter((x) => !x.late), answers = call.lines.filter((l) => l.facts), by = (k) => answers.filter((l) => l.by === k).length, times = (k) => (k === 1 ? 'one' : k);
+  const parts = [by('ai') && `Gemini worded ${times(by('ai'))} of them live`, by('earlier') && `${times(by('earlier'))} ${by('earlier') === 1 ? 'is a line' : 'are lines'} it said in an earlier call, because it was slow or stopped`, by('written') && `${times(by('written'))} ${by('written') === 1 ? 'was' : 'were'} written in advance`].filter(Boolean);
   show(`<section><h1 class="verdict" tabindex="-1">${r.right === 5 ? 'All five. That card saves a boat.' : r.right === 0 ? 'The call is over, and the card is empty.' : `You got ${numWords[r.right]} of the five things a boat crew needs.`}</h1>
   <p class="after-lead">${verdict(r)}</p>${skyline(r)}
   <div class="after"><div><h2>Your card, line by line</h2><ul class="rows">${r.rows.map((x) => `<li class="${x.ok ? 'ok' : 'no'}"><span class="m" aria-label="${x.ok ? 'right' : 'missed'}">${x.ok ? '✓' : '✕'}</span><div><h3>${KEY_NAME[x.key]}</h3><p class="wrote">${x.ok ? `<b>${esc(x.wrote || x.truth)}</b>` : `You wrote ${x.wrote ? `<b>${esc(x.wrote)}</b>` : 'nothing'}. It was <b>${esc(x.truth)}</b>.`}</p>${x.note ? `<p class="why">${esc(x.note)}</p>` : ''}</div></li>`).join('')}</ul></div>
   <div><h2>${r.tips.length ? 'For the next call' : 'Well done'}</h2><div class="tips">${r.tips.map((t) => `<div>${t.quote ? `<blockquote>“${esc(t.quote)}”</blockquote>` : ''}<p>${esc(t.text)}</p>${t.reply ? `<p class="reply">${c.name} answered: “${esc(t.reply)}”</p>` : ''}</div>`).join('')}${r.good.map((g) => `<div><p>${esc(g)}</p></div>`).join('') || (r.tips.length ? '' : '<div><p>Short questions, one at a time, and everything written down.</p></div>')}</div>
   <div class="nextcall"><button class="btn dark big" id="next" type="button">Take the next call</button><p>${esc(next.why)}</p></div></div></div>
   <div class="grow">${n > 1 ? `<p><b>First call: ${first.right} of 5. This call: ${r.right} of 5.</b></p>` : ''}<p>Training with a group? Give your trainer this code: <b class="code">${callCode(history)}</b>. It holds which of the five you got, not your name or your words.</p><p class="note">${esc(c.name)} is made up. One practice call is not a certificate.</p></div>
-  <section class="behind"><h2>Who was really talking</h2><p>${call.ai ? `Gemini worded ${call.ai} of ${c.name}'s ${answers} answers. It was only ever told a fact after you asked for it, and code read every line before you saw it.` : `Every line ${c.name} said in this call was written in advance.`} ${late ? `Gemini could not answer ${late === 1 ? 'once' : `${late} times`}, so a written line was used.` : ''} It never marks you: the result comes from comparing your card with ${c.name}'s fact sheet.</p>
+  <section class="behind"><h2>Who was really talking</h2><p>${by('ai') + by('earlier') ? `${c.name} answered ${answers.length === 1 ? 'once' : `${answers.length} times`}. ${parts.join('; ')}. Gemini is only ever told a fact after you ask for it, and code reads every line before you see it.` : `Every line ${c.name} said in this call was written in advance.`} It never marks you: the result comes from comparing your card with ${c.name}'s fact sheet. <a href="lines.html">Read every line it said in our test, and what the check stopped.</a></p>
   ${refused.map((x) => `<p class="refused">Stopped before you saw it: <s>${esc(x.text)}</s> Reason: ${esc(x.why)}.</p>`).join('')}
-  <details><summary>The whole call, line by line</summary><ol>${call.lines.map((l) => (l.who === 'you' ? `<li>You: ${esc(l.text)}</li>` : `<li><b>${esc(c.name)}: ${esc(l.text)}</b><small>${l.by === 'ai' ? 'worded by Gemini, checked' : 'written in advance'}</small></li>`)).join('')}</ol></details></section></section>`);
+  <details><summary>The whole call, line by line</summary><ol>${call.lines.map((l) => (l.who === 'you' ? `<li>You: ${esc(l.text)}</li>` : `<li><b>${esc(c.name)}: ${esc(l.text)}</b><small>${l.by === 'ai' ? 'worded by Gemini, checked' : l.by === 'earlier' ? 'worded by Gemini in an earlier call, checked again' : 'written in advance'}</small></li>`)).join('')}</ol></details></section></section>`);
   call = null; $('h1').focus({ preventScroll: true }); settle(); hover();
   $('#next').addEventListener('click', ring);
 }
