@@ -1,20 +1,24 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'">
-<title>FloodLine · Trainer view</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="css/style.css">
+<title>FloodLine · Trainer view</title><link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/practice.css">
 <style>
-.tr{max-width:900px;margin:0 auto;padding:18px 16px 48px}.tr h1{font-size:1.6rem;margin:10px 0 6px}.tr h2{font-size:1.2rem;margin:26px 0 8px}.lead{max-width:66ch;line-height:1.6}
+.tr{max-width:900px;margin:0 auto;padding:18px 16px 48px}.tr h1{font-size:clamp(1.7rem,3.2vw,2.3rem);margin:18px 0 8px}.tr h2{font-size:1.2rem;margin:26px 0 8px}.lead{max-width:66ch;line-height:1.6}
 #codes{width:100%;min-height:150px;font-family:var(--mono);font-size:.95rem;padding:10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--ink)}
 .row2{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.res{border-collapse:collapse;width:100%;margin:8px 0}.res th,.res td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}.res td{font-variant-numeric:tabular-nums}.res tbody th{font-weight:400}
 .group{border:1px solid var(--line);border-left:4px solid var(--amber);background:var(--surface);border-radius:6px;padding:12px 16px;margin:12px 0}.group h3{margin:0 0 6px;font-size:1.05rem}.group p{margin:6px 0;line-height:1.55;max-width:70ch}.who{color:var(--ink-2)}
 @media print{.noprint{display:none}.group{break-inside:avoid}}
-</style></head><body><main class="tr">
-<a class="noprint" href="learn.html">Practice page</a>
-<h1>Trainer view</h1>
-<p class="lead">Each learner finishes the <a href="learn.html">practice page</a> and reads you a code such as FL-3KQ. Paste one per line, with a first name or seat number if you like. The page groups people by the mistake they still make and gives a short activity for each group. Names stay on this device; nothing is sent anywhere.</p>
+</style></head><body class="pc"><header class="pc-top noprint"><a class="ident" href="practice.html"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4"/><path d="M5 13c3-3 5-3 7.3 0s4.4 3 6.7 0 4.7-3 8 0M5 20c3-3 5-3 7.3 0s4.4 3 6.7 0 4.7-3 8 0"/></svg><b>FloodLine practice</b></a>
+<nav aria-label="Practice"><a href="practice.html">Answer a call</a><a href="learn.html">Read messages</a><a href="trainer.html" aria-current="page">For trainers</a><a href="index.html">The board</a></nav></header>
+<main class="tr">
+<h1>Who needs what next</h1>
+<p class="lead">After a <a href="practice.html">practice call</a> each learner gets a code such as FC-770T; <a href="learn.html">reading messages</a> gives one such as FL-3KQ. Paste one learner per line, with a first name or seat number if you like. You get groups by the mistake they still make, and a ten-minute activity for each group. Names stay on this device; nothing is sent anywhere.</p>
 <div class="noprint"><label for="codes"><b>Codes, one per line</b></label>
-<textarea id="codes" spellcheck="false" placeholder="Priya FL-3KQ&#10;Seat 4 FL-0B7"></textarea>
+<textarea id="codes" spellcheck="false" placeholder="Priya FC-770T FL-3KQ&#10;Seat 4 FC-0VVB"></textarea>
 <div class="row2"><button id="go" class="btn dark" type="button">Group them</button><button id="demo" class="btn" type="button">Try with made-up codes</button><button id="print" class="btn" type="button">Print the plan</button></div></div>
 <div id="out" aria-live="polite"></div>
-<p class="note">Five questions per learner give a rough picture, not a grade. The order of priorities follows FloodLine's own rules, which are not an official rescue standard.</p>
+<p class="note">A few calls and questions per learner give a rough picture, not a grade. The order of priorities follows FloodLine's own rules, which are not an official rescue standard.</p>
 </main><script type="module" src="js/trainer.js"></script></body></html>

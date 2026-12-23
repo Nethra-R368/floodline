@@ -60,7 +60,7 @@ export function summarise(lines) {
   for (const line of String(lines).split(/\n/).map((l) => l.trim()).filter(Boolean)) {
     const r = readCode(line);
     if (!r) { bad.push(line); continue; }
-    const label = line.replace(/FL-?[0-9A-Z]{3}/i, '').replace(/[,;:\t]+/g, ' ').trim() || `Learner ${rows.length + 1}`;
+    const label = line.replace(/\bF[LC]-?[0-9A-Z]{3,4}\b/gi, '').replace(/[,;:\t]+/g, ' ').trim() || `Learner ${rows.length + 1}`;
     rows.push({ label, ...r });
   }
   const skills = KEYS.map((k) => ({

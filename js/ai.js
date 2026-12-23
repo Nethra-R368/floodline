@@ -2,8 +2,9 @@
 // (works with no internet, nothing leaves the phone/laptop), and by Gemini in the cloud otherwise.
 // Every answer still goes through FloodLine's checks (guardAi) before it reaches the board.
 import { FIREBASE_CONFIG } from './firebase-config.js';
-import { firebaseApp, FB } from './firebase.js';
-import { buildExtractPrompt, parseExtractReply, EXTRACT_SCHEMA } from './core/prompt.js';
+import { firebaseApp, appCheckReady, FB } from './firebase.js';
+import { hurry } from './core/hurry.js';
+import { buildExtractPrompt, parseExtractReply, EXTRACT_SCHEMA, LINE_SCHEMA, READER_SCHEMA } from './core/prompt.js';
 
 const MODE_NAME = { auto: 'PREFER_ON_DEVICE', device: 'ONLY_ON_DEVICE', cloud: 'ONLY_IN_CLOUD' };
 // Tried in order. Flash-Lite goes first: it is the model the published accuracy was measured on, and it answers in
@@ -31,20 +32,27 @@ async function load() {
   return loading;
 }
 
-function getModel(mode, cloudModel = CLOUD_MODELS[0]) {
-  const key = `${mode}|${cloudModel}`;
+// What each job needs: reading messages must be exact; the practice caller must sound alive and answer before the silence gets odd.
+const JOBS = {
+  read: { schema: EXTRACT_SCHEMA, temperature: 0.1, cloud: CLOUD_TIMEOUT, device: 45000 },
+  caller: { schema: LINE_SCHEMA, temperature: 0.9, cloud: 7000, device: 12000 },
+  question: { schema: READER_SCHEMA, temperature: 0, cloud: 7000, device: 8000 },
+};
+function getModel(mode, cloudModel = CLOUD_MODELS[0], job = 'read') {
+  const key = `${job}|${mode}|${cloudModel}`;
   if (!models[key]) {
+    const { schema, temperature, cloud, device } = JOBS[job];
     models[key] = sdk.getGenerativeModel(ai, {
       mode: sdk.InferenceMode[MODE_NAME[mode]],
       inCloudParams: {
         model: cloudModel,
-        generationConfig: { responseMimeType: 'application/json', responseSchema: EXTRACT_SCHEMA, temperature: 0.1 },
+        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature },
       },
       onDeviceParams: {
         createOptions: LM_OPTIONS,
-        promptOptions: { responseConstraint: EXTRACT_SCHEMA },
+        promptOptions: { responseConstraint: schema },
       },
-    }, { timeout: mode === 'cloud' ? CLOUD_TIMEOUT : 45000 });
+    }, { timeout: mode === 'cloud' ? cloud : device });
   }
   return models[key];
 }
@@ -89,6 +97,30 @@ export async function readPictureCloud(file, prompt) {
   const msg = String(last?.message || last);
   throw new Error(/quota|429/i.test(msg) ? 'The free AI quota is used up for now. Type the message from the picture instead.' : 'The picture could not be read just now. Type the message instead.');
 }
+
+/**
+ * The practice caller's voice (js/core/caller.js): one prompt in, the model's JSON text out. Whatever comes back is checked there
+ * before anybody sees it. A caller who takes ten seconds to answer is no caller, so only the two fast cloud models are asked, the
+ * second one when the first is stuck or out of free quota (each has its own); then the model on this device, if Chrome has one
+ * (also with no internet). onWho gets the cloud model's name or 'device'.
+ */
+const CALLER_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+export async function callerReply(prompt, job = 'caller', onWho = () => {}) {
+  if (!isConfigured()) throw new Error('AI is not set up on this copy');
+  await load();
+  let last = new Error('no internet, and no AI model on this device');
+  if (navigator.onLine) {
+    try {
+      const [text, who] = await hurry((n) => getModel('cloud', CALLER_MODELS[n], job).generateContent(prompt).then((r) => [r.response.text(), CALLER_MODELS[n]]));
+      onWho(who); return text;
+    } catch (err) { last = err; }
+  }
+  if ((await deviceStatus()) !== 'available') throw last;
+  const text = (await getModel('device', CALLER_MODELS[0], job).generateContent(prompt)).response.text();
+  onWho('device'); return text;
+}
+/** Load the SDK and the App Check pass while the phone is still ringing, so the first answer does not wait for them. */
+export async function warmCaller() { if (isConfigured() && navigator.onLine) { await load(); await appCheckReady(); } }
 
 /** 'available' | 'downloadable' | 'downloading' | 'unavailable' | 'unsupported' (no built-in AI in this browser) */
 // Chrome can take a long time to answer availability() on machines without the model, so never wait on it

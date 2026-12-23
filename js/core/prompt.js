@@ -67,6 +67,10 @@ export const EXTRACT_SCHEMA = {
   required: ['items'],
 };
 
+/** For the practice call (caller.js): the caller's next line, and what a question asks for when the word lists missed it. */
+export const LINE_SCHEMA = { type: 'object', properties: { say: { type: 'string' } }, required: ['say'] };
+export const READER_SCHEMA = { type: 'object', properties: { asks: { type: 'array', items: { type: 'string', enum: ['area', 'street', 'water', 'people', 'phone', ...VULNERABLE, 'none'] } } }, required: ['asks'] };
+
 /**
  * Combine an AI item with the rule-based extraction of the same text.
  * Returns the merged extraction plus `guard`: what was rejected and why.
