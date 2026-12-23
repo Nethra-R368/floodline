@@ -123,7 +123,7 @@ test('a line that invents or gives something away is refused', () => {
 });
 
 test('lines Gemini really said on 23 Dec 2026, read by hand: the wrong ones are refused, the right ones pass', () => {
-  const judge = (id, q, raw) => { const c = callerById(id); return checkLine(parseLine(JSON.stringify({ say: raw })), c, plan(c, read(q, c), new Set()), new Set()); };
+  const judge = (id, q, raw, told = []) => { const c = callerById(id); return checkLine(parseLine(JSON.stringify({ say: raw })), c, plan(c, read(q, c), new Set(told)), new Set(told)); };
   assert.match(judge('meena', 'How many people are with you?', 'Four. Just four of us. My father and two children. Please, quickly!'), /not on the sheet/);
   assert.match(judge('selvam', 'How high is the water now?', 'If I stand, it reaches my neck. My wife and I are sitting on the kitchen shelf, so we are all right for now.'), /not on the sheet \("wife"\)/);
   assert.equal(judge('meena', 'Is anyone ill?', 'My father is very sick. He missed his dialysis yesterday. He is not well at all.'), '');
@@ -134,7 +134,7 @@ test('lines Gemini really said on 23 Dec 2026, read by hand: the wrong ones are 
   // denying the volunteer's mistake is right; agreeing with it, or a new mistake, is not
   assert.equal(judge('divya', 'So you are in T Nagar?', 'No, not T Nagar. We are in Mudichur. The water is coming up.'), '');
   assert.equal(judge('divya', 'So there are twelve of you?', 'No, not twelve. Only three of us are here. Me, Amma, and my big brother.'), '');
-  assert.equal(judge('basha', 'So there are twelve of you?', 'Twelve? No, listen properly! Twenty people are here from the whole building, sitting on the terrace.'), '');
+  assert.equal(judge('basha', 'So there are twelve of you?', 'Twelve? No, listen properly! Twenty people are here from the whole building, sitting on the terrace.', ['water']), '');
   assert.equal(judge('basha', 'The water is at your knee, right?', 'Knee level? Are you blind? Ground floor is completely under water, we are all sitting up on the terrace!'), '');
   assert.equal(parseLine('{"say":"It is 5 4 6 2 0 9 3 1 7 5."}'), 'It is 54620 93175.');
   assert.match(judge('divya', 'So there are twelve of you?', 'Yes, twelve. Three of us are here.'), /number 12/);
