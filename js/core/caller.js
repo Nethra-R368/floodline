@@ -441,7 +441,7 @@ export function review(call, card) {
   const riskOk = !missing.length && (c.risk.length > 0 || !!card.none || askedCats.size > 0) && !(c.risk.length === 0 && extra.length);
   add('risk', riskOk, risks.length ? risks.map((k) => RISK_NAME[k]).join(', ') : card.none ? 'Nobody' : '', c.risk.length ? c.risk.map((k) => c.fact.risk[k]).join('; ').replace(/\byour\b/g, c.her).replace(/\byou are\b/g, c.sex === 'f' ? 'she is' : 'he is').replace(/\byou\b/g, c.sex === 'f' ? 'she' : 'he') : 'Nobody',
     riskOk ? (extra.length ? `Not said on the call: ${extra.map((k) => RISK_NAME[k].toLowerCase()).join(', ')}.` : '')
-      : missing.length && missing.every((k) => !heard(`risk:${k}`)) ? (flags.vague ? `You asked "${flags.vague}". Frightened people say yes to that. Name them: ill, pregnant, a baby, very old, cannot walk.` : 'You did not ask. Name them one by one: ill, pregnant, a baby, very old, cannot walk.')
+      : missing.length && missing.every((k) => !heard(`risk:${k}`)) ? (flags.vague ? `You asked "${flags.vague}". A frightened person does not answer that with a list. Name them: ill, pregnant, a baby, very old, cannot walk.` : 'You did not ask. Name them one by one: ill, pregnant, a baby, very old, cannot walk.')
         : missing.length ? 'You were told, but it is not on your card.' : extra.length ? 'Nobody said that on the call.' : 'You did not ask, so nobody knows. Write "nobody" only after asking.');
   const phoneOk = digitsOnly(card.phone).slice(-10) === c.phone;
   add('phone', phoneOk, card.phone || '', spaced(c.phone), phoneOk ? '' : !heard('phone') ? 'No number to call back. When the battery dies, you have lost them.' : !card.phone ? 'You were told, but it is not on your card.' : 'One wrong digit reaches a stranger. Read the number back.');

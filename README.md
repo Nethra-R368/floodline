@@ -12,7 +12,9 @@ Demo video of the board: https://youtu.be/3G8NQCTNzMM
 
 **[Answer a practice call](https://nethra-r368.github.io/floodline/practice.html)** · [Read every line Gemini said in our tests](https://nethra-r368.github.io/floodline/lines.html)
 
-When a flood hits, volunteers who have never taken an emergency call start taking them. Here a made-up caller rings first: Meena, shouting, with the water at her chest. Divya, who is ten. Kamala, who thinks you are her son. You ask short questions, write a request card while you listen, and the call ends when the phone battery does, after about eight questions. Then FloodLine scores your card with the same rules as the real board, and shows where this family stands among **38 real requests from the first hour of the 2 December 2015 flood**: once with your card, once with the truth.
+When a flood hits, volunteers who have never taken an emergency call start taking them. Here a made-up caller rings first: Meena, shouting, with the water at her chest. Divya, who is ten. Kamala, who thinks you are her son. You ask short questions, write a request card while you listen, and the call ends when the phone battery does, after about eight questions. Then FloodLine scores your card with the same rules as the real board, and shows where this family stands among **38 real requests from one hour of the Chennai flood, on 2 December 2015**: once with your card, once with the truth.
+
+**Why practise a phone call?** In the 2015 flood the volunteer team behind chennairains.org grew to 200 people, and each of them made about 200 to 250 phone calls in four days, to pin down places with vague landmarks and to check who had got help ([Ankit Lal, *India Social*, excerpt](https://scroll.in/article/859304/how-social-media-showed-its-unique-power-of-crowdsourcing-during-the-chennai-floods)). Practice calls help professionals: in a randomised trial in 13 US emergency call centres, dispatchers who took four sessions of mock calls, with actors as the callers, did better on 6 of 9 call skills in test calls afterwards ([Meischke and others, 2017](https://pubmed.ncbi.nlm.nih.gov/28760696/)). A volunteer group has no actors.
 
 **How the AI is kept in check**
 
@@ -34,7 +36,7 @@ When a flood hits, volunteers who have never taken an emergency call start takin
 
 Then the check was made stricter, and it now stops all ten. Good lines damaged on purpose, with one fact changed or one given away, are stopped 1,259 times out of 1,259 (`node scripts/7_break_lines.mjs`). The AI assistant that wrote the check also read the answers and did the damaging, so this is a first check, not proof: every line is on the page for you to judge. **Nobody has trained with it yet.**
 
-The idea of rehearsing with an AI caller is not ours: the Trevor Project built one for its crisis counsellors ([Google, 2021](https://blog.google/outreach-initiatives/google-org/trevor-project-crisis-contact-simulator/)). What is new here is a flood, a caller whose facts are held by code, and a score against real requests.
+The idea of rehearsing with an AI caller is not ours. The Trevor Project built one for its crisis counsellors ([Google, 2021](https://blog.google/outreach-initiatives/google-org/trevor-project-crisis-contact-simulator/)), and [Sim911](https://arxiv.org/abs/2412.16844) (2024) trains professional 9-1-1 dispatchers with a language model and archived calls. What is new here is a flood, volunteers with one free afternoon, a caller whose facts are held by code, and a score against real requests.
 
 **What was built when.** The board, the reading of messages, the points and the replay existed before 20 December 2026. Added after 20 December:
 

@@ -21,6 +21,12 @@ html:has(.pc) { height: auto; }
 .ring .lead { font-size: 1.12rem; line-height: 1.6; max-width: 54ch; color: var(--ink-2); margin: 20px 0 0; }
 .ring .small { font-size: .92rem; color: var(--muted); max-width: 56ch; margin: 18px 0 0; }
 
+.why { margin-top: clamp(44px, 7vw, 76px); padding-top: 26px; border-top: 1px solid var(--line); }
+.why h2 { font-size: 1.12rem; margin: 0 0 14px; }
+.why > div { display: grid; grid-template-columns: 1fr 1fr; gap: 20px clamp(24px, 4.5vw, 72px); }
+.why p { margin: 0; line-height: 1.6; max-width: 56ch; color: var(--ink-2); } .why b { color: var(--ink); } .why a { white-space: nowrap; }
+@media (max-width: 760px) { .why > div { grid-template-columns: 1fr; } }
+
 /* the voice */
 .night { background: var(--night); color: var(--voice); border-radius: 10px; padding: clamp(18px, 2.4vw, 30px); display: flex; flex-direction: column; min-height: min(560px, 74vh); }
 .night .meta { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; font-size: .92rem; color: var(--voice-2); }

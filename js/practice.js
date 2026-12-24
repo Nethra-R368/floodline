@@ -65,6 +65,9 @@ function type(el, text) {
 
 // ---------- before ----------
 function battery(left, c, words = true) { return `<div class="battery${left <= 3 ? ' low' : ''}" id="bat"><b>${c.her === 'his' ? 'His' : 'Her'} battery ${left}%</b><div class="cell"><i style="width:${Math.max(0, left) * 10}%"></i></div>${words ? `<span id="left">${left === 1 ? 'one question left' : `${left} questions left`}</span>` : ''}</div>`; }
+const WHY = `<section class="why"><h2>Why practise a phone call?</h2><div>
+  <p>In the 2015 flood one Chennai volunteer team grew to 200 people. Each of them made about <b>200 to 250 calls in four days</b>, to pin down places with vague landmarks and to check who had got help. <a href="https://scroll.in/article/859304/how-social-media-showed-its-unique-power-of-crowdsourcing-during-the-chennai-floods" rel="noopener">Ankit Lal, India Social</a></p>
+  <p>Practice calls help professionals. In a trial in 13 US emergency call centres, the people who had taken mock calls with actors did better on <b>6 of 9 call skills</b> when tested. A volunteer group has no actors. <a href="https://pubmed.ncbi.nlm.nih.gov/28760696/" rel="noopener">Meischke and others, 2017</a></p></div></section>`;
 function ring() {
   const c = next.caller, n = history.length;
   show(`<section class="ring"><div>
@@ -72,7 +75,7 @@ function ring() {
     ${n ? `<p class="lead">${esc(next.why || 'A new caller, a new house.')}</p><p class="small">Same rules: ask, write while you listen, and send the card before the battery dies.</p>`
     : `<p class="lead">When a flood hits, volunteers who have never taken an emergency call start taking them. Practise on a made-up caller first. Ask short questions, write down what you hear, and see where your notes would put this family among 38 real requests from the 2015 Chennai flood.</p>
        <p class="small">Takes two minutes. No account. Gemini gives the caller a voice, and every line is checked before you see it.</p>`}</div>
-    <div class="night"><div class="meta"><div><b><span class="pulse"></span>Unknown number</b>is calling</div>${battery(c.turns, c, false)}</div><p class="hears">${esc(c.hears)}</p><button class="answer" id="answer" type="button">Answer</button></div></section>`);
+    <div class="night"><div class="meta"><div><b><span class="pulse"></span>Unknown number</b>is calling</div>${battery(c.turns, c, false)}</div><p class="hears">${esc(c.hears)}</p><button class="answer" id="answer" type="button">Answer</button></div></section>${n ? '' : WHY}`);
   $('#answer').addEventListener('click', () => talk(c));
 }
 
@@ -145,7 +148,7 @@ function skyline(r) {
   let rank = 0; for (const x of cols) { if (!x.cls) x.rank = ++rank; }
   const center = (cls) => ((cols.findIndex((x) => x.cls === cls) + 0.5) / cols.length) * 100;
   const flag = (cls, title, s) => { const p = center(cls), end = p > 62; return `<div class="flag ${cls}${end ? ' end' : ''}" style="left:${p}%;">${title}<small>${s.rank === s.of ? 'last' : ordinal(s.rank)} of ${s.of} · ${s.score} points</small></div>`; };
-  return `<figure class="sky"><figcaption>Each bar is one request. The grey ones are <b>38 real requests</b> from the first hour of the flood on 2 December 2015, ranked by FloodLine. A boat goes to the left end first.</figcaption>
+  return `<figure class="sky"><figcaption>Each bar is one request. The grey ones are <b>38 real requests</b> from one hour of the Chennai flood, on 2 December 2015, ranked by FloodLine. A boat goes to the left end first.</figcaption>
   <div class="plot" id="plot" role="img" aria-label="${esc(same ? `Your card and the truth both put ${c.name} ${ordinal(r.truth.rank)} of ${r.truth.of}.` : `The truth puts ${c.name} ${ordinal(r.truth.rank)} of ${r.truth.of}; your card puts ${c.name} ${ordinal(r.mine.rank)}.`)}">
     <div class="crit" style="bottom:calc((100% - 58px) * ${h(70) / 100})"><span>critical: 70 points</span></div>
     ${cols.map((x) => `<div class="col1 ${x.cls || ''}" ${x.cls ? '' : `tabindex="-1" data-t="${esc(x.label)}" data-f="${esc(x.facts)}" data-s="${x.score}"`}><i style="height:${h(x.score)}%"></i></div>`).join('')}
