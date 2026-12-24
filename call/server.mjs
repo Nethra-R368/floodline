@@ -1,18 +1,15 @@
 // Twilio voice webhook + ConversationRelay websocket. Requests leave this server only as encrypted board events.
 import http from 'node:http';
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { CallAgent } from './agent.mjs';
 import { GREETING } from './phrases.mjs';
 import { makeAi } from './ai.mjs';
+import { same, sign, twiml, xml } from './twilio.mjs';
 import { boardKeys, sealEvent } from '../js/core/security.js';
 import { eventId } from '../js/core/store.js';
 
-export const sign = (token, url, params = {}) => createHmac('sha1', token).update(url + Object.keys(params).sort().map((k) => k + params[k]).join('')).digest('base64');
-const same = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
-const xml = (s) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
+export { sign };
 export async function createServer({ publicUrl, authToken, groupCode, ai = null, now = () => Date.now() / 60000, maxCalls = 20 }) {
   if (!authToken || !groupCode || !publicUrl) throw new Error('Set PUBLIC_URL, TWILIO_AUTH_TOKEN and GROUP_CODE.');
   const base = publicUrl.replace(/\/$/, ''), wss = base.replace(/^http/, 'ws'), keys = await boardKeys(groupCode), sealed = [];
@@ -25,7 +22,7 @@ export async function createServer({ publicUrl, authToken, groupCode, ai = null,
     let body = ''; req.on('data', (d) => { body += d; if (body.length > 2e4) req.destroy(); });
     req.on('end', () => {
       if (!same(req.headers['x-twilio-signature'], sign(authToken, `${base}/voice`, Object.fromEntries(new URLSearchParams(body))))) return send(403, 'text/plain', 'bad signature');
-      send(200, 'text/xml', `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><ConversationRelay url="${xml(`${wss}/relay`)}" welcomeGreeting="${xml(GREETING)}" welcomeGreetingInterruptible="any" interruptible="any" dtmfDetection="true" language="en-IN"><Language code="en-IN"/><Language code="ta-IN"/></ConversationRelay></Connect></Response>`);
+      send(200, 'text/xml', twiml(`<Connect><ConversationRelay url="${xml(`${wss}/relay`)}" welcomeGreeting="${xml(GREETING)}" welcomeGreetingInterruptible="any" interruptible="any" dtmfDetection="true" language="en-IN"><Language code="en-IN"/><Language code="ta-IN"/></ConversationRelay></Connect>`));
     });
   });
   const relay = new WebSocketServer({ noServer: true, maxPayload: 2e4 });

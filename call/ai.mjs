@@ -11,3 +11,13 @@ export function makeAi({ baseUrl, apiKey, model, fetchFn = fetch }) {
     const c = (await r.json()).choices?.[0]?.message?.content || ''; return JSON.parse(c.slice(c.indexOf('{'), c.lastIndexOf('}') + 1));
   };
 }
+/** Words one line of a practice caller: the prompt from js/core/caller.js in, the model's text out. What comes back is read by code before it is spoken. */
+export function makeVoice({ baseUrl, apiKey, model, fetchFn = fetch, timeout = 2600 }) {
+  if (!baseUrl || !apiKey || !model) return null;
+  return async (prompt) => {
+    const r = await fetchFn(`${baseUrl.replace(/\/$/, '')}/chat/completions`, { method: 'POST', signal: AbortSignal.timeout(timeout), headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ model, temperature: 0.9, max_tokens: 160, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] }) });
+    if (!r.ok) throw new Error(`ai ${r.status}`);
+    return (await r.json()).choices?.[0]?.message?.content || '';
+  };
+}

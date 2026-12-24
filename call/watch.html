@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloodLine · Follow a practice call</title>
+<style>
+:root { color-scheme: light dark; --bg: #f3f2ee; --paper: #fbfaf7; --ink: #1b1c19; --soft: #5d5e57; --line: #d8d6cd; --red: #b3261e; --go: #1c7a4c; --you: #e6e4db; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161714; --paper: #1f201c; --ink: #f1efe7; --soft: #a9a89e; --line: #3a3b35; --red: #ff8a7a; --go: #5fca96; --you: #2c2d28; } }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 17px/1.5 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif; }
+header { background: var(--paper); border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: baseline; }
+header b { font-size: 1.12rem; } #who { color: var(--soft); } #battery { margin-left: auto; font-variant-numeric: tabular-nums; } #battery i { display: inline-block; width: 15px; height: 9px; margin-right: 3px; border-radius: 2px; background: var(--ink); } #battery i.off { background: var(--line); } #battery.low i:not(.off) { background: var(--red); }
+form { max-width: 460px; margin: 12vh auto 0; padding: 0 24px; } form h1 { font-size: 1.7rem; letter-spacing: -.015em; line-height: 1.2; } form p { margin: 12px 0 22px; color: var(--soft); } form div { display: flex; gap: 10px; }
+input { flex: 1; min-width: 0; font: inherit; font-size: 1.5rem; letter-spacing: .14em; padding: 10px 14px; border: 1px solid var(--soft); border-radius: 8px; background: var(--paper); color: var(--ink); } button { font: inherit; font-weight: 600; padding: 0 22px; border: 0; border-radius: 8px; background: var(--ink); color: var(--bg); cursor: pointer; } :focus-visible { outline: 3px solid #3b6fd8; outline-offset: 2px; }
+#msg { color: var(--red); min-height: 1.5em; }
+main { display: grid; grid-template-columns: 290px 1fr; gap: 44px; max-width: 1180px; margin: 0 auto; padding: 30px 28px 90px; } main[hidden] { display: none; }
+aside { position: sticky; top: 24px; align-self: start; } aside h2 { font-size: 1rem; margin-bottom: 6px; } aside li { list-style: none; padding: 11px 0; border-top: 1px solid var(--line); } aside ul { padding: 0; } aside li b { display: block; font-weight: 600; } aside li span { color: var(--soft); font-size: .93rem; } aside li.told span { color: var(--go); } aside li.lost span { color: var(--red); }
+#log { display: grid; gap: 18px; align-content: start; } .row { max-width: 720px; } .row small { display: block; color: var(--soft); font-size: .86rem; } .row p { font-size: 1.22rem; line-height: 1.42; text-wrap: pretty; }
+.you { justify-self: end; background: var(--you); border-radius: 12px; padding: 10px 16px; } .you p { font-size: 1.08rem; } .coach p { font-size: 1.02rem; color: var(--soft); }
+.made { margin-top: 7px; font-size: .92rem; color: var(--soft); display: grid; gap: 2px; } .made s { text-decoration-color: var(--red); } .made .stop { color: var(--red); font-weight: 600; } .made .ok { color: var(--go); }
+.cut { color: var(--red); font-size: .96rem; } .end { border-top: 2px solid var(--ink); padding-top: 18px; } .end strong { display: block; font-size: 1.7rem; letter-spacing: -.015em; line-height: 1.2; }
+footer { color: var(--soft); font-size: .88rem; text-align: center; padding: 0 24px 40px; }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; gap: 26px; padding: 22px 18px 60px; } aside { position: static; } aside ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; } #battery { margin-left: 0; } }
+</style>
+<header><b>FloodLine practice line</b><span id="who">Follow a call</span><span id="battery" hidden></span></header>
+<form id="form"><h1>Follow a practice call while it happens</h1><p>During the greeting the volunteer presses the star key and hears six digits. Type them here. Nothing is saved: the page is gone ten minutes after the call.</p><div><input id="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="\d{6}" aria-label="Six digits" required><button>Follow</button></div><p id="msg" role="status"></p></form>
+<main id="main" hidden><aside><h2>What a boat crew needs</h2><ul id="facts"></ul></aside><section id="log" aria-live="polite"></section></main>
+<footer>Every caller is made up. An AI words the caller's lines, code decides what may be said and reads each line first. Phone numbers are never shown here.</footer>
+<script>
+const $ = (id) => document.getElementById(id), NAME = { where: 'Where they are', water: 'How high the water is', people: 'How many people', risk: 'Who is at risk', phone: 'A number to call back' };
+const FACT = { area: 'the area', street: 'the exact place', water: 'the water', people: 'how many people', phone: 'the number', none: 'that nobody is at risk' }, fact = (k) => FACT[k] || 'who is at risk';
+let told = {}, lost = {}, talk = '';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const add = (cls, who, text) => { const r = el('div', `row ${cls}`); if (who) r.append(el('small', '', who)); if (text != null) r.append(el('p', '', text)); $('log').append(r); return r; };
+function facts() {
+  $('facts').replaceChildren(...Object.entries(NAME).map(([k, name]) => {
+    const half = k === 'where' && (told.area || told.street) && !(told.area && told.street), has = k === 'where' ? told.area && told.street : k === 'risk' ? Object.keys(told).some((x) => x === 'none' || x.startsWith('risk:')) : told[k], gone = !has && Object.keys(lost).some((x) => (x === 'area' || x === 'street' ? 'where' : x.split(':')[0]) === k);
+    const li = el('li', has ? 'told' : gone ? 'lost' : ''); li.append(el('b', '', name), el('span', '', has ? 'Told' : gone ? 'Lost: spoken over' : half ? (told.area ? 'Area told, not the house' : 'House told, not the area') : 'Not told yet')); return li;
+  }));
+}
+function battery(left) { const b = $('battery'); b.hidden = left == null; if (left == null) return; b.className = left <= 2 ? 'low' : ''; b.replaceChildren(...Array.from({ length: 8 }, (_, i) => el('i', i < left ? '' : 'off')), document.createTextNode(` battery for ${left} ${left === 1 ? 'question' : 'questions'}`)); }
+function on(e) {
+  if (e.type === 'ring') { told = {}; lost = {}; talk = e.name; $('log').replaceChildren(); $('who').textContent = `On the phone with ${e.name}, who does not exist`; battery(8); facts(); }
+  else if (e.type === 'said' && e.who === 'you') add('you', 'Volunteer', e.text);
+  else if (e.type === 'said' && e.who === 'caller') {
+    const r = add('caller', talk, e.text), m = el('div', 'made'); for (const k of e.facts || []) { told[k] = 1; delete lost[k]; } facts(); if (e.left != null) battery(e.left);
+    if (e.facts) m.append(el('span', '', e.facts.length ? `Allowed to say: ${e.facts.map(fact).join(', ')}` : 'Allowed to say: nothing new, no fact was asked for'));
+    if (e.why && e.draft) { const d = el('span'); d.append('The AI wrote: ', el('s', '', e.draft)); m.append(d, el('span', 'stop', `Stopped: ${e.why}. ${e.by === 'earlier' ? 'A line from a recorded call was spoken instead.' : 'A line written in advance was spoken instead.'}`)); }
+    else if (e.by === 'ai') m.append(el('span', 'ok', `Worded by the AI, read by code, spoken after ${(e.ms / 1000).toFixed(1)} s`));
+    else if (e.by === 'earlier') m.append(el('span', '', 'From a recorded call, read again by code')); if (m.childNodes.length) r.append(m);
+  }
+  else if (e.type === 'said') add('coach', 'Coach', e.text);
+  else if (e.type === 'cut') { for (const k of e.lost) { delete told[k]; lost[k] = 1; } facts(); add('cut', '', `Spoken over. Not heard: ${e.lost.map(fact).join(', ')}.`); }
+  else if (e.type === 'silence') add('cut', '', 'Silence.');
+  else if (e.type === 'result') { battery(null); const r = add('end', '', null); r.append(el('strong', '', `${e.right} of 5 right`), el('p', '', e.rank === e.truth ? `Number ${e.truth} of ${e.of} on the list, where ${talk} belongs.` : `Number ${e.rank} of ${e.of} on the list. ${talk} belongs at number ${e.truth}.`)); add('coach', 'Coach', e.text); }
+  else if (e.type === 'end') { battery(null); $('who').textContent = 'The call is over'; }
+}
+$('form').addEventListener('submit', (ev) => {
+  ev.preventDefault(); $('msg').textContent = ''; const s = new EventSource(`/watch/events?code=${encodeURIComponent($('code').value.trim())}`); let open = false;
+  s.onopen = () => { open = true; $('form').hidden = true; $('main').hidden = false; facts(); }; s.onmessage = (m) => { on(JSON.parse(m.data)); scrollTo(0, document.body.scrollHeight); };
+  s.onerror = () => { if (!open) { s.close(); $('msg').textContent = 'No call with these digits right now.'; } else if ($('who').textContent === 'The call is over') s.close(); };
+});
+</script>
+</html>

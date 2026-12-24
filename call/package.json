@@ -1,1 +1,1 @@
-{ "name": "floodline-call", "private": true, "type": "module", "scripts": { "start": "node server.mjs", "test": "node --test" }, "dependencies": { "ws": "8.18.0" } }
+{ "name": "floodline-call", "private": true, "type": "module", "scripts": { "start": "node server.mjs", "practice": "node practice-server.mjs", "try": "node try.mjs", "test": "node --test" }, "dependencies": { "ws": "8.18.0" } }
