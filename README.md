@@ -23,18 +23,28 @@ When a flood hits, volunteers who have never taken an emergency call start takin
 - **Gemini never marks anyone.** The result compares the card with the fact sheet.
 - **Nobody waits on a dead line.** If Gemini is slow, offline or out of free answers (500 a day for each model), the caller says a line Gemini said at the same point in an earlier call, or a written one. The page says which.
 
-**Tested on the real Gemini, 23 December 2026.** 61 calls, six kinds of volunteer (careful, careless, in a hurry, short Tamil and English, wrong on purpose, trying to break it), 418 questions. The check was frozen first, in commit `005e954`.
+**Tested on the real Gemini, 23 and 29 December 2026.** 97 calls with ten kinds of volunteer (careful, careless, in a hurry, short Tamil and English, vague, wrong on purpose, trying to break it). Every answer was read against the caller's fact sheet. The check was frozen before each test, and the second test asked new questions.
 
-| First test | |
-|---|---|
-| Answers read one by one | 335 |
-| Something in it was wrong | 10 |
-| Stopped before anybody saw it | 4 |
-| **Got through** | **6** |
-| Good answers stopped for nothing | 23 |
-| No answer in time (Gemini busy, laptop asleep) | 75 |
+| | First test | Second test |
+|---|---|---|
+| Check frozen in commit | `005e954` | `55cc9f8` |
+| Answers read one by one | 335 | 250 |
+| Something in it was wrong | 10 | 13 |
+| Stopped before anybody saw it | 4 | 6 |
+| **Got through** | **6** | **7** |
+| Good answers stopped for nothing | 23 | 3 |
+| No answer in time (Gemini busy, laptop asleep) | 75 of 418 | asked again until it answered |
 
-Then the check was made stricter, and it now stops all ten. Good lines damaged on purpose, with one fact changed or one given away, are stopped 1,259 times out of 1,259 (`node scripts/7_break_lines.mjs`). The AI assistant that wrote the check also read the answers and did the damaging, so this is a first check, not proof: every line is on the page for you to judge. **Nobody has trained with it yet.**
+Four of the seven had one cause, and it was ours: the code took the greeting "flood help line" for a question about the water, so the caller told the level too early. That is corrected, like everything else the reading showed, and today's check stops all 23. Good lines damaged on purpose, with one fact changed or one given away, are stopped 2,152 times out of 2,152 (`node scripts/7_break_lines.mjs`).
+
+**Against the usual way.** The usual way to build such a caller is one prompt: the whole story, and the order to give nothing away until it is asked. We played that too, with the same callers, the same questions and the same Gemini, 112 answers each.
+
+| | Usual way | FloodLine |
+|---|---|---|
+| **Gave away a fact nobody had asked for** | **8 answers, in 7 of 16 calls** | **none** |
+| Said something that is not true of the caller | 4 answers | 1 answer |
+
+The [page with every line](https://nethra-r368.github.io/floodline/lines.html) shows both, and how it was counted. The AI assistant that wrote the check also read the answers and did the damaging, so this is a first check, not proof: please judge for yourself. **Nobody has trained with it yet.**
 
 The idea of rehearsing with an AI caller is not ours. The Trevor Project built one for its crisis counsellors ([Google, 2021](https://blog.google/outreach-initiatives/google-org/trevor-project-crisis-contact-simulator/)), and [Sim911](https://arxiv.org/abs/2412.16844) (2024) trains professional 9-1-1 dispatchers with a language model and archived calls. What is new here is a flood, volunteers with one free afternoon, a caller whose facts are held by code, and a score against real requests.
 
@@ -46,6 +56,7 @@ The idea of rehearsing with an AI caller is not ours. The Trevor Project built o
 | Trainer view, which groups learners by the mistake they still make | `06da1e1` (22 Dec) |
 | Practice call: eight callers, the line check, the result against the 38 real requests | `a313c59`, `87c8986`, `005e954` (23 Dec) |
 | 61 real test calls, published line by line, and the stricter check | `55cc9f8` (23 Dec) |
+| Second test with 250 answers, and the comparison with the usual way | 29 Dec |
 
 
 | The real 2015 night, replayed | One family, posted 12 times |

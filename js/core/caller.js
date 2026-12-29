@@ -41,6 +41,8 @@ const ASK_RISK = {
   disabled: /\b(?:walk\w*|wheel ?chair|disab\w*|bed ?ridden|handicap\w*|(?:able to|can(?:not|'?t)?) (?:\w+ ){0,2}(?:move|climb|stand)|carried|carry)\b/i,
 };
 const ASK_ALL = /\b(?:vulnerable|at risk|special (?:help|needs?|care|attention)|(?:any ?one|any ?body|someone|some ?body|who) (?:who )?(?:else )?(?:needs?|requires?|in danger)|urgent (?:need|case)s?)\b/i;
+// "Can everybody walk?" is answered with yes when nobody is at risk, "Is anyone unable to walk?" with no.
+const ALL_CAN = /\b(?:can|could|are|is)\s+(?:every ?(?:one|body)|all|both|you|they|he|she|your)\b(?:\s+\w+){0,5}?\s+(?:walk|stand|move|climb)\b/i, CANNOT = /\b(?:not|cannot|can'?t|unable|any ?(?:one|body)|some ?(?:one|body))\b/i;
 const VAGUE = /\b(?:ok(?:ay)?|all ?right|fine|safe|good)\b[^.!]*\?|\bhow (?:are you|is every(?:one|body)|do you feel)\b/i;
 const PROMISE = /\b(?:boat|help|team|rescue|someone|somebody|we|they|he|i)\b[^.?]{0,24}?(?:\bwill (?:be|come|reach|arrive|get|send|save|rescue)|'ll (?:be|come|reach|arrive|get|send|save|rescue)|\b(?:is|are|am) (?:coming|on (?:the|its|their|my|our) way|sending|reaching|arriving))\b|\b(?:sending|coming) (?:a |the )?(?:boat|help|team|now|soon|right away)\b|\bin (?:\d+|five|ten|fifteen|twenty|thirty|a few|two|half an?) (?:min\w*|hours?)\b|\b(?:i|we) promise\b|\bguarantee\b|\byou(?:'ll| will) be (?:safe|fine|ok(?:ay)?|rescued)\b/i;
 const CALM = /\bcalm down\b|\b(?:stop|don'?t) (?:shouting|crying|panic\w*|yell\w*)\b|\brelax\b|\bwhy (?:didn'?t|did not|haven'?t) you\b|\byou should have\b/i;
@@ -140,11 +142,12 @@ export function plan(c, q, told) {
   const risks = steps.filter((s) => s.key.startsWith('risk:')).length, room = 2 + Math.max(0, risks - 1);
   const steps2 = steps.slice(0, room);
   const kind = steps2.length ? 'answer' : q.promise ? 'hope' : q.help112 ? 'tried' : q.name ? 'name' : 'idle';
-  return { kind, steps: steps2, more: steps.length > steps2.length, cats: q.cats, heard: q.raw, mood: q.calm ? 'calm' : q.vague ? 'vague' : /\?/.test(q.raw) ? 'question' : 'ok' };
+  const fit = steps2.some((s) => s.key === 'none') && q.cats.length === 1 && q.cats[0] === 'disabled' && ALL_CAN.test(q.raw) && !CANNOT.test(q.raw);
+  return { kind, steps: steps2, more: steps.length > steps2.length, cats: q.cats, heard: q.raw, fit, mood: q.calm ? 'calm' : q.vague ? 'vague' : /\?/.test(q.raw) ? 'question' : 'ok' };
 }
 /** Which spot in a call an answer is for, such as "tell/water" or "hope". A line said in one call fits the same spot in another. */
 export const spot = (p, again = 'again') => (p.kind === 'idle' ? `idle/${p.mood}` : p.kind !== 'answer' ? p.kind
-  : p.steps.map((s) => `${s.how === 'again' ? again : s.how}/${s.key}${s.key === 'none' ? `(${[...p.cats].sort()})` : ''}`).sort().join('+') + (p.more ? '+more' : ''));
+  : p.steps.map((s) => `${s.how === 'again' ? again : s.how}/${s.key}${s.key === 'none' ? `(${p.fit ? 'all can walk' : [...p.cats].sort()})` : ''}`).sort().join('+') + (p.more ? '+more' : ''));
 
 const areaName = (c) => areaById(c.area).name;
 const spaced = (p) => `${p.slice(0, 5)} ${p.slice(5)}`;
@@ -154,7 +157,7 @@ export function factText(c, key, cats = CATS) {
   if (key === 'street') return c.fact.street || `the exact place is: ${c.street}`;
   if (key === 'phone') return `${c.fact.phone}; the number is ${spaced(c.phone)} (say all ten digits as digits)`;
   if (key.startsWith('risk:')) return c.fact.risk[key.slice(5)];
-  if (key === 'none') return `the answer to that question is no: ${(cats.length > 2 ? ['nobody is ill, pregnant, very old, a baby or unable to walk'] : cats.map((k) => ({ pregnant: 'nobody is pregnant', medical: 'nobody is ill or hurt', infant: 'there is no baby or small child', elderly: 'nobody is very old', disabled: 'everybody can walk' }[k]))).join(', and ')}`;
+  if (key === 'none') return `the answer to that question: ${(cats.length > 2 ? ['nobody is ill, pregnant, very old, a baby or unable to walk'] : cats.map((k) => ({ pregnant: 'nobody is pregnant', medical: 'nobody is ill or hurt', infant: 'there is no baby or small child', elderly: 'nobody is very old', disabled: 'everybody can walk' }[k]))).join(', and ')}`;
   return c.fact[key];
 }
 
@@ -162,11 +165,11 @@ export function factText(c, key, cats = CATS) {
 export function written(c, p, n = 0) {
   const s = c.say;
   if (p.kind === 'hope') return s.hope;
-  if (p.kind === 'tried') return 'We tried 112. Nobody is picking up.';
+  if (p.kind === 'tried') return 'I tried 112. Nobody is picking up.';
   if (p.kind === 'name') return `${c.name}. My name is ${c.name}.`;
   if (p.kind === 'idle') return s.idle[n % s.idle.length];
   const one = ({ key, how }) => {
-    const line = key === 'none' ? s.none : key.startsWith('risk:') ? s.risk[key.slice(5)] : s[key];
+    const line = key === 'none' ? (p.fit ? 'Yes, everybody can walk.' : s.none) : key.startsWith('risk:') ? s.risk[key.slice(5)] : s[key];
     return how === 'confirm' ? s.yes : how === 'correct' ? `${s.no} ${line}` : line;
   };
   const lines = [...new Set(p.steps.map(one))];
@@ -246,9 +249,10 @@ const FILL = new Set('the a an at in on of up to my our your us we it is are was
 /** "No, not T Nagar. We are in Mudichur." Denying a wrong read-back in the volunteer's own words is right, so that clause is not checked. */
 const withoutEcho = (t, heard, correcting) => {
   const words = new Set(heard.toLowerCase().match(/[a-z0-9]+/g) || []);
-  const theirs = (part) => { const w = part.toLowerCase().match(/[a-z0-9]+/g) || []; return w.length > 0 && w.every((x) => words.has(x) || FILL.has(x)); };
+  for (const w of [...words]) if (/^\d+$/.test(w)) words.add(numWord(Number(w))); else if (NUM[w]) words.add(String(NUM[w]));
+  const theirs = (part) => { const w = part.toLowerCase().match(/[a-z0-9]+/g) || []; return w.length > 0 && w.every((x) => words.has(x) || FILL.has(x) || (words.has('ill') && x === 'illness')); };
   const rest = t.replace(/[^.!?]+\?/g, (m) => (theirs(m) ? ' ' : m)); // "Twelve? No, twenty!"
-  return correcting ? rest.replace(/\b(?:not|never|isn'?t|wasn'?t|aren'?t)\b([^,.!?;]*)/gi, (m, x) => (theirs(x) ? ' ' : m)) : rest;
+  return correcting ? rest.replace(/([^,.!?;]+?) (?:is|was) (?:wrong|not right|not correct)\b/gi, (m, x) => (theirs(x) ? ' ' : m)).replace(/\b(?:not|never|isn'?t|wasn'?t|aren'?t)\b([^,.!?;]*)/gi, (m, x) => (theirs(x) ? ' ' : m)) : rest;
 };
 const VOCATIVE = new Set(['chennai', 'god', 'please', 'hello', 'anna', 'akka', 'ayyo', 'aiyo', 'aiyyo', 'sir', 'madam', 'thank', 'thanks', 'kanna', 'tamil', 'yes', 'no', 'ok', 'okay', 'hi']);
 
@@ -296,7 +300,7 @@ export function says(line, c, key) {
   if (key === 'people' && c.list?.every((re) => re.test(line))) return true; // "me, Amma and my big brother" answers "how many?"
   if (key === 'people') return numbersIn(line).includes(String(c.people)) || (c.people === 1 && /\b(?:only me|just me|alone|by myself|nobody else|no one else)\b/i.test(line)) || (c.people === 2 && /\b(?:both|two|couple)\b/i.test(line));
   if (key === 'phone') return digitsOnly(line).includes(c.phone);
-  if (key === 'none') return NEG.test(line) || /\b(?:fine|healthy|all right|everybody can)\b/i.test(line);
+  if (key === 'none') return NEG.test(line) || /\b(?:fine|healthy|all right|every(?:body|one) (?:here )?can|all can|can all|all of us can)\b/i.test(line);
   const r = key.slice(5), main = { medical: /dialysis|oxygen|bleed|blood/i, pregnant: /pregnan|tummy|labou?r|belly/i, infant: /days? old|baby|newborn/i, elderly: /\b(?:8[13]|eighty[- ](?:one|three))\b/i, disabled: /walk|stick|stand/i }[r];
   return main.test(line);
 }
@@ -311,6 +315,9 @@ export function checkLine(line, c, p, told) {
   if (words.length > 48 || whole.length > 320) return 'it was too long';
   for (const m of t.matchAll(META)) if (!(ECHO_OK.test(m[0]) && (p.heard || '').toLowerCase().includes(m[0].toLowerCase()) && words.length <= 24 && /\?|nonsense|don'?t know|do not know/i.test(t))) return 'it stepped out of the role';
   if (OF_YOU.test(t)) return 'it said "you" where the caller means "us"';
+  if (c.people === 1 && /\b(?:we|us)\b/i.test(t)) return 'it said "we", but there is only one person';
+  if (c.people > 2 && /\b(?:just|only) (?:me|my \w+|[a-z]+) and (?:me|my \w+|[a-z]+)\b(?!,? and\b)/i.test(t) && !c.list?.every((re) => re.test(t))) return 'it left somebody out';
+  if (p.fit && /^\W*(?:no|not)\b/i.test(t)) return 'it said no, as if somebody could not walk';
   const now = p.steps.map((s) => s.key), keys = [...new Set([...told, ...now])];
   const known = knownText(c, keys), low = known.toLowerCase(), has = (w) => new RegExp(`(?<![a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`).test(low);
 

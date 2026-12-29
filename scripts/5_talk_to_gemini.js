@@ -28,9 +28,11 @@ const ALL_STYLES = { ...STYLES, ...SECOND };
 export const log = [];
 export const state = { done: 0, of: 0, running: false, stop: false, silent: 0, now: '' };
 // A hidden tab may only wake its timers once a minute; a worker is not slowed down.
-const timer = new Worker(new URL('./5_timer.js', import.meta.url)); const waits = new Map(); let id = 0;
-timer.onmessage = (e) => { waits.get(e.data)?.(); waits.delete(e.data); };
-const sleep = (ms) => new Promise((ok) => { waits.set(++id, ok); timer.postMessage({ id, ms }); });
+let timer = null, id = 0; const waits = new Map();
+export const sleep = (ms) => new Promise((ok) => {
+  if (!timer) { timer = new Worker(new URL('./5_timer.js', import.meta.url)); timer.onmessage = (e) => { waits.get(e.data)?.(); waits.delete(e.data); }; }
+  waits.set(++id, ok); timer.postMessage({ id, ms });
+});
 
 export async function start({ styles = Object.keys(STYLES), callers = CALLERS.map((c) => c.id), gap = 4500, patient = false, budget = 330, keep = 'floodline.talk' } = {}) {
   const jobs = styles.flatMap((style) => callers.map((id) => ({ style, c: callerById(id) })));

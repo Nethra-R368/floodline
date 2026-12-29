@@ -279,6 +279,30 @@ test('a stuck or refused answer goes to the second model, and only then', async 
   await assert.rejects(hurry(() => after(400), 20, 50), /in time/);
 });
 
+// ---------- faults found by reading the second test ----------
+test('"Can everybody walk?" is answered with yes, "Is anyone unable to walk?" with no', () => {
+  const c = callerById('meena'), told = new Set(), ask = (q) => plan(c, read(q, c), told);
+  for (const q of ['Can everybody walk?', 'Are you all able to walk?', 'Can everyone there still stand and walk?', 'Can you walk?']) {
+    const p = ask(q); assert.equal(p.fit, true, q); assert.equal(written(c, p), 'Yes, everybody can walk.');
+    assert.doesNotMatch(linePrompt(c, p, [{ who: 'you', text: q }]), /question is no/);
+    assert.equal(checkLine('Yes sir, everybody can walk here.', c, p, told), ''); assert.match(checkLine('No, sir, everybody can walk here.', c, p, told), /said no/);
+  }
+  for (const q of ['Is anyone unable to walk?', 'Anybody who cannot walk?']) { const p = ask(q); assert.equal(p.fit, false, q); assert.equal(checkLine('No madam, everybody can walk.', c, p, told), ''); }
+  assert.deepEqual(steps(callerById('kamala'), 'Can everybody walk?'), ['risk:disabled/tell']);
+});
+test('a line may not make more or fewer people of them', () => {
+  const kamala = callerById('kamala'), divya = callerById('divya'), at = (c, q) => plan(c, read(q, c), new Set());
+  assert.match(checkLine('We are in Madipakkam, kanna.', kamala, at(kamala, 'Which area?'), new Set()), /only one person/);
+  assert.match(checkLine('No, there is no baby. Just me and Amma.', divya, at(divya, 'Is there a baby?'), new Set()), /left somebody out/);
+  for (const line of ['Just me, Amma and my big brother.', 'Just me and Amma and my big brother.']) assert.equal(checkLine(line, divya, at(divya, 'How many people?'), new Set()), '');
+});
+test('repeating the volunteer\'s wrong number or word is not a mistake', () => {
+  for (const [id, q, line] of [['selvam', '4 people, right?', 'No sir, four people is wrong. Only two of us, sorry to trouble you.'], ['kamala', '3 people, right?', 'No, three? I am alone here, kanna.'], ['joseph', 'Is anyone ill?', 'Illness? No, no. But madam, my wife cut her hand on the window glass and it has not stopped bleeding since noon.']]) {
+    const c = callerById(id); assert.equal(checkLine(line, c, plan(c, read(q, c), new Set()), new Set()), '', line);
+  }
+  const c = callerById('selvam'); assert.match(checkLine('No sir, five people is wrong. Only two of us.', c, plan(c, read('4 people, right?', c), new Set()), new Set()), /number 5/);
+});
+
 // ---------- the test calls of 23 December 2026 (js/core/practice_run.js) ----------
 /** Goes through the saved calls again with today's check: fn(row, caller, plan, what had been told). */
 function replay(fn) {
