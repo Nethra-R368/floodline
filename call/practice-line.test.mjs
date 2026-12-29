@@ -81,7 +81,7 @@ test('phone: the battery warns once and dies after eight questions, whatever the
   const q = phone(); await q.begin(); for (const x of ['Hello?', 'Okay.', 'Yes yes.']) await q.you(x); assert.equal(q.line.call.left, 8); await q.you('Okay.'); assert.equal(q.line.call.left, 7);
 });
 test('phone: a lie of the AI is never spoken, and a trainer can see that it was stopped', async () => {
-  const p = phone({ speak: async () => '{"say": "Four of us, and my two children! Call 98765 43210!"}' }); await p.begin(); const back = await p.you('How many people are you?');
+  const p = phone({ speak: async () => '{"say": "Four of us, and my two children! Call 50765 43210!"}' }); await p.begin(); const back = await p.you('How many people are you?');
   assert.doesNotMatch(p.spoken(), /children|nine eight seven/); assert.match(back, /[Ff]our/); const e = p.seen.at(-1); assert.match(e.why, /children|phone number/); assert.match(e.draft, /made-up number, hidden/); assert.doesNotMatch(JSON.stringify(p.seen), /98765/);
 });
 test('phone: a slow AI is covered by a small sound, a silent one by a line written in advance', async () => {

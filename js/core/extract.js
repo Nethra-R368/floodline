@@ -9,8 +9,10 @@ export const WATER_LEVELS = ['knee', 'waist', 'neck', 'roof']; // roof = strande
 export const NEEDS = ['rescue', 'food', 'water', 'medicine'];
 export const KINDS = ['request', 'update', 'offer', 'noise'];
 
-// Mobile numbers, with an optional +91 / 91 / 0 in front ("09840012345" is common in real posts).
-const PHONE_RE = /(?<![\d])(?:\+?91[\s-]?|0)?([6-9]\d{4})[\s-]?(\d{5})(?![\d])/g;
+// Mobile numbers, with an optional +91 / 91 / 0 in front ("05040012345" is how many real posts write them).
+// Real ones start with 6, 7, 8 or 9. Every number in this repository starts with 50 instead, which no Indian mobile number does:
+// a made-up number that looks real may belong to somebody, and must not ring in a stranger's pocket.
+const PHONE_RE = /(?<![\d])(?:\+?91[\s-]?|0)?((?:[6-9]\d|50)\d{3})[\s-]?(\d{5})(?![\d])/g;
 
 /** All Indian mobile numbers in a text, as 10 digits. */
 export function findPhones(text) {

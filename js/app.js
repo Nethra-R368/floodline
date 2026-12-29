@@ -127,16 +127,27 @@ function setPlaying(on) {
   els.play.textContent = timer ? 'Pause' : W.clock >= endOf() ? 'Night finished' : W.clock > 0 ? 'Resume' : ws === 'r2015' ? 'Play the real night' : 'Start the night';
 }
 
+/** What FloodLine reads in a replayed post: the recorded raw Gemini answer with today's checks, or the rules alone. */
+function readPost(m) {
+  const rules = extractRules(m.text);
+  const ai2015 = ws === 'r2015' ? STREAM_AI[Number(m.id.slice(1))] : null;
+  return ai2015 ? { ...guardAi(ai2015, m.text, rules, 'cloud'), where: 'cloud' } : rules;
+}
+
+/** A saved replay keeps what the volunteer did, but its posts always come from the current data (their made-up numbers changed on 29 December 2026). */
+function refreshSavedPosts() {
+  if (!isReplay() || !W.events.length) return;
+  const posts = new Map(getNight().messages.map((m) => [`d${m.id}`, m]));
+  for (const e of W.events) { const m = e.t === 'report' && posts.get(e.id); if (m && m.text !== e.text) { e.text = m.text; e.x = readPost(m); } }
+}
+
 function tick() {
   W.clock = Math.min(endOf(), W.clock + Number(els.speed.value) / 4);
   const msgs = getNight().messages;
   const evs = [];
   while (W.cursor < msgs.length && msgs[W.cursor].at <= W.clock) {
     const m = msgs[W.cursor++];
-    const rules = extractRules(m.text);
-    const ai2015 = ws === 'r2015' ? STREAM_AI[Number(m.id.slice(1))] : null;
-    const x = ai2015 ? { ...guardAi(ai2015, m.text, rules, 'cloud'), where: 'cloud' } : rules; // recorded raw Gemini answer + today's checks
-    evs.push({ t: 'report', id: `d${m.id}`, at: m.at, text: m.text, source: ws === 'r2015' ? 'X (Twitter), 2 Dec 2015 · real, anonymised' : 'WhatsApp group (simulated)', x });
+    evs.push({ t: 'report', id: `d${m.id}`, at: m.at, text: m.text, source: ws === 'r2015' ? 'X (Twitter), 2 Dec 2015 · real, anonymised' : 'WhatsApp group (simulated)', x: readPost(m) });
   }
   if (evs.length) { W.events.push(...evs); send({ type: 'events', events: evs }); }
   if (els.autoBoats.checked) runBoats();
@@ -689,6 +700,7 @@ function switchWorkspace(name) {
   ws = name;
   store.set('floodline.workspace', ws);
   W = loadWorkspace(ws);
+  refreshSavedPosts();
   seenCases.clear();
   firstRender = true;
   els.workspace.value = ws;

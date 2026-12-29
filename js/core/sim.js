@@ -118,9 +118,9 @@ const NOISE = [
   'Good morning all. Rain reduced a bit in Porur',
 ];
 const OFFERS = [
-  (r) => `We have 2 boats available near Saidapet. Volunteers contact ${phoneText(r, `98${r.int(10000000, 99999999)}`)}`,
+  (r) => `We have 2 boats available near Saidapet. Volunteers contact ${phoneText(r, `50${r.int(10000000, 99999999)}`)}`,
   () => 'Free food available at Kotturpuram community hall, 500 packets ready. Come and collect',
-  (r) => `Fishermen team from Kasimedu, boat available for Vyasarpadi side. Call ${phoneText(r, `97${r.int(10000000, 99999999)}`)}`,
+  (r) => `Fishermen team from Kasimedu, boat available for Vyasarpadi side. Call ${phoneText(r, `50${r.int(10000000, 99999999)}`)}`,
 ];
 
 /**
@@ -133,7 +133,8 @@ export function generateNight({ seed = 2023, households = 110, hours = 8, noiseR
   const usedPhones = new Set();
   const newPhone = () => {
     let p;
-    do { p = `${r.pick(['9', '8', '7', '6'])}${r.int(100000000, 999999999)}`; } while (usedPhones.has(p));
+    // 50: no Indian mobile number starts like that, so no simulated family has a stranger's number
+    do { r.next(); p = `50${String(r.int(100000000, 999999999)).slice(1)}`; } while (usedPhones.has(p));
     usedPhones.add(p);
     return p;
   };

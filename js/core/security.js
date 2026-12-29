@@ -45,7 +45,7 @@ export function scamCheck(text) {
   return { level: reasons.length ? (high ? 'high' : 'check') : null, reasons: [...new Set(reasons)] };
 }
 
-/** 9840012345 -> 98•••••345 */
+/** 5040012345 -> 50•••••345 */
 export const maskPhone = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 8 ? `${d.slice(0, 2)}•••••${d.slice(-3)}` : '•••'; };
 /** Masks every phone-like number inside free text. */
 export const maskText = (t) => String(t || '').replace(/(?:\+?91[\s-]?|0)?\d{5}[\s-]?\d{5}(?!\d)/g, (m) => maskPhone(m));

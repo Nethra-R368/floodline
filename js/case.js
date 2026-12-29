@@ -143,7 +143,7 @@ export async function renderCase(el) {
     <ul class="note">
       <li>A replay, not a deployment; no outcomes (who was rescued, when) are known.</li>
       <li>The archive is a hashtag sample of mostly English tweets that include a phone number; Tamil and Tanglish are barely represented.</li>
-      <li>Names, handles, door numbers and every phone number were replaced by a script (<code>scripts/</code>); a few first names written without a number nearby may remain.</li>
+      <li>Names, handles, door numbers and every phone number were replaced by a script (<code>scripts/</code>); the new numbers start with 50 or 044 0, so nobody can have them; a few first names written without a number nearby may remain.</li>
       <li>Locations are area centres unless a door number and street are given: confirm the address on a call before sending a boat.</li>
     </ul>`;
   el.querySelector('#caseReplay').addEventListener('click', () => {

@@ -1,5 +1,6 @@
 """All 593 real rescue-related #ChennaiFloods tweets (2-3 Dec 2015) -> anonymised stream with real timestamps."""
 import json, re, hashlib, sys, html, collections
+from safe_numbers import safe
 D, OUT, MODE = sys.argv[1], sys.argv[2], sys.argv[3]  # folder with the raw posts, file to write, 'write' or 'names'; 4th: the table of real names
 C = json.load(open(f'{D}/cands.json', encoding='utf-8'))
 
@@ -9,7 +10,8 @@ def h(s, n):  # deterministic digits
 def old_fake_phone(d): return d[:2] + h(d, len(d) - 2)  # first version (made invalid mobiles from +91 numbers) - kept only to map old recordings
 def fake_phone(d):
     """Made-up number that keeps the format: the +91 / 91 / 0 prefix and the first digit of the 10-digit number stay,
-    so a mobile stays a valid-looking Indian mobile (starts 6-9) and a landline stays a landline. Same input -> same output."""
+    so a mobile stays a mobile and a landline stays a landline. Same input -> same output. The last step, safe(), then makes sure
+    that nobody can have the number: mobiles start with 50, landlines with 044 0."""
     if len(d) < 10: return h(d, len(d))
     return d[:-10] + d[-10] + h(d, 9)
 
@@ -108,7 +110,8 @@ js = ['// 2015 Chennai floods, 2-3 December: every rescue-related tweet in the C
       '// that mentions being stuck, rescue, water or a vulnerable person and contains a phone number, in the order and at the time',
       '// it was posted (at = minutes after 19:30 IST, 2 Dec 2015). Anonymised automatically: every phone number (same real number ->',
       '// same made-up number), @handles, links, door / flat numbers, and names next to a phone number or after contact / call / Dr / Mr.',
+      '// Nobody can have the made-up numbers: mobiles start with 50 and landlines with 044 0 (scripts/safe_numbers.py).',
       '// Identical copies are dropped; reworded reposts are kept, as they happened.',
-      'export const REAL_STREAM = ' + body + ';', '']
+      'export const REAL_STREAM = ' + safe(body) + ';', '']
 open(OUT, 'w', encoding='utf-8').write('\n'.join(js))
 json.dump(MAP, open(OUT + '.phonemap.json', 'w'))

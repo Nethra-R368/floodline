@@ -43,7 +43,7 @@ What the server sees on a shared board: ciphertext, the board id, event ids (the
 ## The 2015 data (`scripts/`)
 
 1. `1_extract_candidates.py` — reads the RDF files of the CC0 archive, de-duplicates texts (34,717), keeps posts that mention being stuck / rescue / water / a vulnerable person **and** contain a phone number, and are not obvious offers (593).
-2. `2_build_stream.py` — anonymises (phone numbers → made-up numbers in the same format, same input → same output; @handles, links, door numbers, names next to numbers or after contact / call / Dr / Mr, and a set of names found by reading; that set is not in this repository, because it would undo the replacing) and keeps the real times → `js/core/realstream.js` (520 after removing identical copies).
+2. `2_build_stream.py` — anonymises (phone numbers → made-up numbers in the same format that nobody can have, mobiles with 50 and landlines with 044 0 in front, same input → same output (`safe_numbers.py`); @handles, links, door numbers, names next to numbers or after contact / call / Dr / Mr, and a set of names found by reading; that set is not in this repository, because it would undo the replacing) and keeps the real times → `js/core/realstream.js` (520 after removing identical copies).
 3. `3_build_labelled_60.py` — random sample of 60 (seed 2015), anonymised with hand-written replacements, with the labels → `js/core/realset.js`.
 4. Gemini's raw answers are recorded from the live app (`js/core/realstream_ai.js`, `js/core/measured.js`); `js/core/evaluate.js` scores them with the current checks.
 

@@ -26,7 +26,7 @@ for (let f = 0; f < files.length; f += 2) {
   }
 }
 const body = calls.map((k) => `  { test: ${k.test}, style: '${k.style}', id: '${k.id}', rows: [\n${k.rows.map((r) => `    ${JSON.stringify(r)},`).join('\n')}\n  ] },`).join('\n');
-fs.writeFileSync(new URL('../js/core/practice_run.js', import.meta.url), `// Every answer in the test calls of 23 December 2026, in the order they were played. Made by scripts/6_practice_run.mjs.
+fs.writeFileSync(new URL('../js/core/practice_run.js', import.meta.url), `// Every answer in the test calls of 23 and 29 December 2026, in the order they were played. Made by scripts/6_practice_run.mjs.
 // Gemini worded the lines and the check of that day decided "shown" or "stopped". Afterwards every line was read against the fact
 // sheets by the AI assistant that wrote the code: "wrong" says what is wrong, "odd" reads strangely but changes no fact.
 // "late": no answer in time. "page": the page answers "are you real?" itself. Phone numbers Gemini made up are saved as 50000 00000.

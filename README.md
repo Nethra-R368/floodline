@@ -97,7 +97,7 @@ On-device reading needs desktop Chrome with the Prompt API (Gemini Nano) enabled
 
 ## Tested on the real 2015 Chennai flood (a replay, not a deployment)
 
-**Data.** A public CC0 archive of #ChennaiFloods tweets ([OpenLinkedSocialData/ChennaiFloods_tw](https://github.com/OpenLinkedSocialData/ChennaiFloods_tw), 34,717 unique texts, 2 Dec 14:13 UTC – 3 Dec 07:00 UTC 2015). The 593 that mention being stuck, rescue, water or a vulnerable person **and** contain a phone number; identical copies removed → **520 posts**, kept in the order and at the minute they were posted. Names, @handles, links, door numbers and every phone number are replaced by a script, keeping number formats valid (`scripts/`). The archive is a hashtag sample, mostly English, and the phone-number filter is a selection bias.
+**Data.** A public CC0 archive of #ChennaiFloods tweets ([OpenLinkedSocialData/ChennaiFloods_tw](https://github.com/OpenLinkedSocialData/ChennaiFloods_tw), 34,717 unique texts, 2 Dec 14:13 UTC – 3 Dec 07:00 UTC 2015). The 593 that mention being stuck, rescue, water or a vulnerable person **and** contain a phone number; identical copies removed → **520 posts**, kept in the order and at the minute they were posted. Names, @handles, links, door numbers and every phone number are replaced by a script (`scripts/`). Nobody can have the new numbers: mobiles start with 50 and landlines with 044 0, so a call from this page can never ring in a stranger's pocket. (Until 29 December 2026 they looked like ordinary mobile numbers. `scripts/safe_numbers.py` changed them in the posts and in Gemini's recorded answers alike; every result below stayed the same.) The archive is a hashtag sample, mostly English, and the phone-number filter is a selection bias.
 
 **Replay** (*Real replay* board and *Real flood test* page). All 520 posts read by Gemini 3.1 Flash-Lite in the cloud (recorded raw answers in `js/core/realstream_ai.js`; FloodLine's current checks are applied when the page loads):
 
@@ -150,7 +150,7 @@ What is protected, how, and how it was checked (details on the in-app *Security*
 
 ```bash
 python -m http.server 8000      # then open http://localhost:8000
-node --test test/*.test.mjs        # 77 unit tests
+node --test test/*.test.mjs        # 80 unit tests
 cd call && npm ci && node --test   # 46 tests for the two phone lines
 ```
 
