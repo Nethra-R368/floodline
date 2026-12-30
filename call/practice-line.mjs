@@ -25,6 +25,8 @@ const one = (d) => [...d].map((x) => ONES[x]).join(' ');
 export const aloud = (t) => String(t).replace(/\b(\d{5}) ?(\d{5})\b/g, (m, a, b) => `${one(a)}, ${one(b)}`).replace(/\b112\b/g, 'one one two').replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/gi, (m, n) => nth(Number(n))).replace(/\b\d{1,2}\b/g, (n) => inWords(Number(n)));
 const untag = (t) => String(t).replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim(), letters = (t) => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
 const cap = (s) => s && s[0].toUpperCase() + s.slice(1);
+/** On a phone nobody knows whether they speak to a sir or a madam, and saying one and then the other sounds like two callers. */
+export const noTitle = (t) => String(t).replace(/(^|[.!?]\s+)(?:sir|madam|ma'?am)\b[,!]?\s*(\w)/gi, (m, a, b) => a + b.toUpperCase()).replace(/[,\s]*\b(?:sir|madam|ma'?am)\b/gi, '').replace(/^\W+(?=\w)/, '').trim();
 
 // ---------- what a speech recogniser does to Indian names ----------
 const SOUND = [[/ch|ck|[ckqgjx]/g, 'k'], [/sh|[sz]/g, 's'], [/th|[td]/g, 't'], [/ph|[pbf]/g, 'p'], [/[vw]/g, 'w'], [/zh|l/g, 'l'], [/[mn]/g, 'n'], [/[^kstpwlnr]/g, '']];
@@ -36,6 +38,7 @@ const heardAs = (text, name) => { const s = soundOf(name); return s.length >= 3 
 const AGAIN = /^\W*(?:(?:sorry|pardon|what|hm+|huh|excuse me)\W*)*(?:sorry|pardon|what|excuse me|come again|(?:can|could) you (?:repeat|say that again)(?: that| it)?(?: please)?|(?:please )?(?:repeat|say) (?:that|it)(?: again)?(?: please)?|say again|i (?:did not|didn'?t|could not|couldn'?t|cannot|can'?t) (?:hear|catch|get|understand)(?: you| that| it)?(?: properly)?)\W*$/i;
 const BYE = /\b(?:good ?bye|bye(?: bye)?|(?:i(?:'ll| will| am going to|'m going to)? )?hang(?:ing)? up|end (?:the|this) call|cut the call|that(?:'s| is) (?:all|it)(?: i need(?: to know)?)?|i have everything)\b/i;
 const QUIT = /\b(?:stop|end|quit|leave|exit) (?:the )?(?:practice|training|exercise|game)\b/i;
+const FORGET = /\bforget (?:me|my (?:calls?|number)|everything|about me)\b/i;
 const REAL_NEED = /\b(?:trapped|stuck|drown\w*|emergency|rescue|boat|water|flood(?:ed|ing)|dying|ambulance|need help|help (?:me|us))\b/i;
 const READY = /\b(?:ready|start|begin|go ahead|yes|yeah|ok(?:ay)?|sure|practi[cs]e|next)\b/i;
 const YES = /^\W*(?:yes|yeah|yep|correct|right|ok(?:ay)?|perfect|exactly|that(?:'s| is) (?:right|correct|it))\b/i, NO = /^\W*(?:no|nope|nobody|no one|none|wrong|not)\b/i;
@@ -113,19 +116,29 @@ export class Card {
 const TRUE_WATER = { knee: 'The water was at the knees.', waist: 'The water was at the waist.', neck: 'The water was at the chest or neck.', roof: 'They were upstairs, out of the water.' };
 const NAMES = { where: 'the exact place', water: 'the water', people: 'how many people', risk: 'who was at risk', phone: 'a number to call back' };
 const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
+/** The first words of a call. Somebody who has called before hears what they missed, because the next caller hides exactly that. */
+export function welcome(history = []) {
+  const last = history.at(-1); if (!last) return COACH.greeting;
+  const { key } = pickNext(history), first = MISS_ORDER.find((k) => last.missed.includes(k));
+  return key ? COACH.back(NAMES[key]) : first ? COACH.backOther(NAMES[first]) : COACH.backGood;
+}
 function missed(r, c, key) {
   const row = r.rows.find((x) => x.key === key), she = c.sex === 'f' ? 'She' : 'He';
   const truth = { where: `The house is at ${row.truth}.`, water: TRUE_WATER[c.water], people: c.people === 1 ? `${she} was alone.` : `There were ${inWords(c.people)} of them.`, risk: `${cap(row.truth)}.`, phone: '' }[key];
   return `${truth} ${row.note}`.trim();
 }
 /** Under half a minute: how many were right, the place on the list, and the one thing worth changing. */
-export function sayResult(r, call, cuts = []) {
+const toldAll = ({ c, told }, key) => (key === 'where' ? told.has('area') && told.has('street') : key === 'risk' ? (c.risk.length ? c.risk.every((k) => told.has(`risk:${k}`)) : true) : told.has(key));
+export function sayResult(r, call, cuts = [], { known = false } = {}) {
   const { c } = call, her = c.sex === 'f' ? 'her' : 'him', miss = MISS_ORDER.filter((k) => r.missed.includes(k)), say = [];
   say.push(r.right === 5 ? `All five. A boat could go to ${c.name} now.` : `You got ${r.right ? inWords(r.right) : 'none'} of the five things a boat crew needs.`);
   say.push(r.mine.rank === r.truth.rank ? `Your card puts ${c.name} at number ${r.truth.rank} of ${r.truth.of} on the list, and that is right.` : `On a list of ${r.truth.of} real requests, ${c.name} belongs at number ${r.truth.rank}. Your card puts ${her} at number ${r.mine.rank}.`);
   if (miss.length) say.push(missed(r, c, miss[0]));
   const lost = [...new Set(cuts.map((k) => (k === 'area' || k === 'street' ? 'where' : k.split(':')[0])))].filter((k) => r.missed.includes(k));
   if (lost.length) say.push(`You spoke while ${c.name} was still talking, and lost ${list(lost.map((k) => NAMES[k]))}. Let people finish.`);
+  // Right, but never told in this call: a guess. It goes to a real boat all the same, so it is named. Somebody who has met this caller before is not guessing.
+  const luck = known ? [] : ORDER.filter((k) => !r.missed.includes(k) && !lost.includes(k) && !cuts.length && !toldAll(call, k));
+  if (luck.length) say.push(`Careful. ${c.name} never told you ${list(luck.map((k) => NAMES[k]))}. That was a guess, and the boat crew would believe it.`);
   const promise = r.tips.find((t) => t.kind === 'promise'); if (promise) say.push(`And you promised a boat. ${promise.text}`);
   return say.join(' ');
 }
@@ -155,7 +168,7 @@ export class PracticeLine {
   on(m) {
     if (this.ended || !m) return this.queue;
     const then = (f) => { this.quiet(); this.silent = 0; this.queue = this.queue.then(f).catch((e) => this.watch({ type: 'error', text: String(e?.message || e) })); };
-    if (m.type === 'setup') { this.began ??= this.now(); this.expect(COACH.greeting); }
+    if (m.type === 'setup') { this.began ??= this.now(); this.expect(welcome(this.history)); }
     else if (m.type === 'prompt') { if (m.last === false) this.quiet(); else if (String(m.voicePrompt || '').trim()) then(() => this.hear(String(m.voicePrompt).trim().slice(0, 400))); }
     else if (m.type === 'dtmf') then(() => this.key(String(m.digit)));
     else if (m.type === 'interrupt') { this.due = this.now(); this.cut(m.utteranceUntilInterrupt || ''); }
@@ -199,6 +212,7 @@ export class PracticeLine {
     this.watch({ type: 'said', who: 'you', text: hidePhones(text, this.call?.c || { phone: 'none' }), stage: this.stage });
     if (this.began != null && this.now() - this.began > MAX_MINUTES * 60000 && this.stage !== 'card' && this.stage !== 'check') return this.finish(COACH.late);
     if (QUIT.test(text)) return this.finish(COACH.bye);
+    if (FORGET.test(text) && (this.stage === 'intro' || this.stage === 'after')) { this.history = []; this.first = pickNext([]).caller; return this.coach(COACH.forgotten); }
     if (this.stage === 'intro') {
       if (REAL_NEED.test(text) && !/\b(?:ready|start|begin|practi[cs]e)\b/i.test(text)) return this.coach(COACH.realNeed); // someone in real trouble may dial this number
       if (/\b(?:how|what|explain|help)\b/i.test(text) && !/\bready\b/i.test(text)) return this.coach(COACH.how);
@@ -232,8 +246,8 @@ export class PracticeLine {
     this.watch({ type: 'ring', id: c.id, name: c.name, facts: ORDER });
     this.play('ring'); this.caller(c.open, { fresh: [...(c.gives || [])] });
   }
-  caller(text, { fresh = [], more = false, event = {} } = {}) {
-    const c = this.call.c;
+  caller(line, { fresh = [], more = false, event = {} } = {}) {
+    const c = this.call.c, text = noTitle(line) || line;
     this.say('caller', text, { lang: more ? undefined : CALLER_LANG, tag: more ? '' : CAST[c.id].tag });
     this.last = { text, fresh, line: this.call.lines.at(-1) }; this.watch({ type: 'said', who: 'caller', text, by: 'written', ...event });
   }
@@ -294,8 +308,8 @@ export class PracticeLine {
   // ----- the result -----
   mark() {
     const call = this.call, r = this.result = review(call, this.card.written); this.stage = 'after'; this.silent = 0;
-    this.history.push({ id: call.c.id, missed: r.missed, promised: r.promised });
-    this.coach(`${sayResult(r, call, this.cuts)} ${COACH.next(!!pickNext(this.history).why && r.missed.length > 0)}`, { type: 'result', right: r.right, missed: r.missed, rank: r.mine.rank, truth: r.truth.rank, of: r.truth.of, promised: r.promised, code: callCode(this.history), rows: r.rows.map(({ key, ok, truth }) => ({ key, ok, truth })) });
+    const known = this.history.some((h) => h.id === call.c.id); this.history.push({ id: call.c.id, missed: r.missed, promised: r.promised });
+    this.coach(`${sayResult(r, call, this.cuts, { known })} ${COACH.next(!!pickNext(this.history).why && r.missed.length > 0)}`, { type: 'result', right: r.right, missed: r.missed, rank: r.mine.rank, truth: r.truth.rank, of: r.truth.of, promised: r.promised, code: callCode(this.history), rows: r.rows.map(({ key, ok, truth }) => ({ key, ok, truth })) });
   }
   more() { return this.coach(`${sayMore(this.result, this.call, callCode(this.history))} ${COACH.still}`); }
   following() { const { caller } = pickNext(this.history); return this.ring(caller); }

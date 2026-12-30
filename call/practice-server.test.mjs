@@ -65,3 +65,52 @@ test('line: twelve calls a day for one person, and a new day starts again', asyn
 test('line: busy means busy, and says 112', async () => {
   const s = await up({ maxCalls: 1 }); try { await s.dial('VX1'); assert.match(await (await s.post('/practice', { From: '+1' })).text(), /<Say[^>]*>All practice lines are busy.*one one two/); } finally { s.stop(); }
 });
+// ---------- people who call again ----------
+const memory = () => { const m = new Map(); return { m, get: async (k) => structuredClone(m.get(k)), put: async (k, v) => { m.set(k, structuredClone(v)); }, delete: async (k) => { m.delete(k); }, old: async (at) => { for (const [k, p] of m) if (p.at < at) m.delete(k); } }; };
+const lazyCall = async (s, id, from) => { const c = await s.dial(id, { from }); await c.say('Ready'); await c.say('Goodbye'); for (let i = 0; i < 5; i++) await c.say('I do not know'); await c.say('Yes'); return c; };
+test('line: somebody who calls again is told what they missed, also after a restart', async () => {
+  const store = memory(), salt = Buffer.alloc(32, 7), from = '+15005550006'; let s = await up({ store, salt });
+  try { const c = await lazyCall(s, 'VX1', from); await c.say('bye'); c.ws.close(1000); await new Promise((r) => setTimeout(r, 80)); } finally { s.stop(); }
+  assert.equal(store.m.size, 1); assert.doesNotMatch(JSON.stringify([...store.m]), /5005550006/);
+  s = await up({ store, salt }); try {
+    const x = await (await s.post('/practice', { From: from })).text(); assert.match(x, /welcomeGreeting="FloodLine practice\. Welcome back\. Last time you missed who was at risk\. The next caller hides exactly that\./); assert.match(x, /name="first" value="divya"/);
+    assert.match(await (await s.post('/practice', { From: '+15005550001' })).text(), /welcomeGreeting="FloodLine practice\. Somebody in a flood/);
+  } finally { s.stop(); }
+});
+test('line: "forget me" is done, and after 30 days it happens by itself', async () => {
+  let at = 1798088507338; const store = memory(), salt = Buffer.alloc(32, 7), from = '+15005550006', s = await up({ store, salt, now: () => at }); try {
+    let c = await lazyCall(s, 'VX1', from); assert.match(await c.say('Please forget me'), /I have forgotten your earlier calls/); await c.say('bye'); c.ws.close(1000); await new Promise((r) => setTimeout(r, 80));
+    assert.equal(store.m.size, 0); assert.match(await (await s.post('/practice', { From: from })).text(), /Somebody in a flood is about to ring you/);
+    c = await lazyCall(s, 'VX2', from); await c.say('bye'); c.ws.close(1000); await new Promise((r) => setTimeout(r, 80)); assert.equal(store.m.size, 1); at += 31 * 864e5;
+    assert.match(await (await s.post('/practice', { From: from })).text(), /Somebody in a flood is about to ring you/); await new Promise((r) => setTimeout(r, 20)); assert.equal(store.m.size, 0);
+  } finally { s.stop(); }
+});
+// ---------- calling from a browser ----------
+const PHONE = { accountSid: `AC${'1'.repeat(32)}`, keySid: `SK${'2'.repeat(32)}`, keySecret: 'not-a-real-secret', appSid: `AP${'3'.repeat(32)}`, code: 'BOAT-7' };
+const ask = (s, body) => fetch(`${s.local}/phone/pass`, { method: 'POST', body: JSON.stringify(body) }), part = (t, i) => JSON.parse(Buffer.from(t.split('.')[i], 'base64url'));
+test('browser: without the settings there is no phone page', async () => {
+  const s = await up(); try { assert.equal((await fetch(`${s.local}/phone`)).status, 404); assert.equal((await ask(s, { code: 'BOAT-7' })).status, 404); } finally { s.stop(); }
+});
+test('browser: the code buys a pass for one thing, a quarter of an hour long', async () => {
+  const s = await up({ phone: PHONE }); try {
+    const page = await fetch(`${s.local}/phone`); assert.equal(page.status, 200); assert.match(page.headers.get('content-security-policy'), /default-src 'none'.*wss:\/\/voice-js\.roaming\.twilio\.com/); assert.doesNotMatch(await page.text(), /BOAT-7|not-a-real-secret|SK2/);
+    const r = await ask(s, { code: ' boat-7 ' }), b = await r.json(); assert.equal(r.status, 200); const said = part(b.token, 1);
+    assert.deepEqual(part(b.token, 0), { typ: 'JWT', alg: 'HS256', cty: 'twilio-fpa;v=1' }); assert.equal(said.iss, PHONE.keySid); assert.equal(said.sub, PHONE.accountSid); assert.equal(said.exp - said.iat, 900);
+    assert.deepEqual(said.grants, { identity: b.me.split('.')[0], voice: { outgoing: { application_sid: PHONE.appSid } } }); assert.doesNotMatch(JSON.stringify(b), /not-a-real-secret/);
+  } finally { s.stop(); }
+});
+test('browser: ten wrong codes, then a pause of an hour', async () => {
+  let at = 1798088507338; const s = await up({ phone: PHONE, now: () => at }); try {
+    const codes = []; for (let i = 0; i < 11; i++) codes.push((await ask(s, { code: 'BOAT-8' })).status); assert.deepEqual(codes, [...Array(10).fill(403), 429]);
+    assert.equal((await ask(s, { code: 'BOAT-7' })).status, 429); at += 37e5; assert.equal((await ask(s, { code: 'BOAT-7' })).status, 200); assert.equal((await fetch(`${s.local}/phone/pass`, { method: 'POST', body: '{' })).status, 400);
+  } finally { s.stop(); }
+});
+test('browser: the same browser keeps its name, nobody can take another one, and the name opens its own call only', async () => {
+  const s = await up({ phone: PHONE }); try {
+    const a = await (await ask(s, { code: 'BOAT-7' })).json(), again = await (await ask(s, { code: 'BOAT-7', me: a.me })).json(), forged = await (await ask(s, { code: 'BOAT-7', me: `${a.me.split('.')[0]}.AAAAAAAAAAAAAAAAAAAAAA` })).json();
+    assert.equal(again.me, a.me); assert.notEqual(forged.me.split('.')[0], a.me.split('.')[0]);
+    const c = await s.dial('VX1', { from: `client:${a.me.split('.')[0]}` }); await c.say('Ready'); const mine = await fetch(`${s.local}/watch/events?me=${a.me}`); assert.equal(mine.status, 200);
+    assert.equal((await fetch(`${s.local}/watch/events?me=${forged.me}`)).status, 404); assert.equal((await fetch(`${s.local}/watch/events?me=${a.me.split('.')[0]}`)).status, 404);
+    const rd = mine.body.getReader(); assert.match(new TextDecoder().decode((await rd.read()).value), /"type":"ring","id":"meena"/); await rd.cancel();
+  } finally { s.stop(); }
+});

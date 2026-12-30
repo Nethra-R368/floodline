@@ -474,7 +474,7 @@ export function pickNext(history) {
   if (!history.length) return { caller: CALLERS[0], why: '' };
   const seen = history.map((h) => h.id), fresh = CALLERS.filter((c) => !seen.includes(c.id)), pool = fresh.length ? fresh : CALLERS.filter((c) => c.id !== seen.at(-1));
   const last = history.at(-1), missed = ['risk', 'water', 'where', 'phone', 'people'].filter((k) => last.missed.includes(k));
-  for (const k of missed) { const hit = pool.find((c) => c.hides.includes(k === 'where' ? 'street' : k)); if (hit) return { caller: hit, why: `Chosen because you missed this last time: ${KEY_NAME[k].toLowerCase()}.` }; }
+  for (const k of missed) { const hit = pool.find((c) => c.hides.includes(k === 'where' ? 'street' : k)); if (hit) return { caller: hit, key: k, why: `Chosen because you missed this last time: ${KEY_NAME[k].toLowerCase()}.` }; }
   return { caller: pool[0], why: last.missed.length ? '' : 'You missed nothing last time, so this one is harder to read.' };
 }
 

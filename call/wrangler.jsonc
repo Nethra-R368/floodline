@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "floodline-practice",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "rules": [
+    { "type": "Text", "globs": ["**/*.html"], "fallthrough": true },
+    { "type": "Data", "globs": ["**/*.wav"], "fallthrough": true }
+  ],
+  "durable_objects": { "bindings": [{ "name": "LINE", "class_name": "Line" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Line"] }],
+  // Nothing in here is secret. Secrets go in with "npx wrangler secret put <NAME>", or into .dev.vars for a try on this computer.
+  "vars": { "MAX_MINUTES": "45", "LLM_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai", "LLM_MODEL": "gemini-3.1-flash-lite" }
+}

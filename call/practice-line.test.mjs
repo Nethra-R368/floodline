@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PracticeLine, aloud, risksIn, soundOf, COACH_LANG, CALLER_LANG } from './practice-line.mjs';
+import { noTitle, PracticeLine, aloud, risksIn, soundOf, COACH_LANG, CALLER_LANG } from './practice-line.mjs';
 import { CAST, COACH, VOICE } from './cast.mjs';
 import { CALLERS, callerById, checkLine, review, Call } from '../js/core/caller.js';
 
@@ -50,7 +50,7 @@ test('phone: a careful call, a card said in one go, and the same marking as the 
     await p.you(`${c.street}, ${callerArea(c)}. Water is ${c.water === 'roof' ? 'high and they are on the terrace' : `at the ${level[c.water]}`}, ${c.people} ${c.people === 1 ? 'person' : 'people'}, ${c.risk.map((r) => risk[r]).join(', ') || 'nobody is sick'}, call ${c.phone.split('').join(' ')}`);
     for (let i = 0; i < 8 && p.line.stage === 'card'; i++) await p.you({ where: `${c.street}, ${callerArea(c)}`, water: `at the ${level[c.water]}`, people: String(c.people), risk: c.risk.map((r) => risk[r]).join(' and ') || 'nobody', phone: c.phone }[p.line.asked]);
     assert.equal(p.line.stage, 'check', `${c.id} ${p.line.stage}`); const back = await p.you('Yes, that is right.');
-    assert.match(back, /All five/, `${c.id}: ${back}`); assert.equal(p.line.result.right, 5);
+    assert.match(back, /All five/, `${c.id}: ${back}`); assert.doesNotMatch(back, /That was a guess/, c.id); assert.equal(p.line.result.right, 5);
     const web = new Call(c); for (const q of GOOD) await web.ask(q); const r = review(web, { area: callerArea(c), street: c.street, water: c.water, people: c.people, risks: c.risk, none: !c.risk.length, phone: c.phone });
     assert.equal(p.line.result.mine.rank, r.mine.rank, c.id); assert.equal(r.right, 5);
   }
@@ -138,3 +138,11 @@ test('phone: goodbye ends the call, and nothing is sent after it', async () => {
   assert.equal(p.sent.at(-1).type, 'end'); const n = p.sent.length; await p.you('Hello?'); await p.pass(60000); assert.equal(p.sent.length, n);
 });
 function callerArea(c) { return { velachery: 'Velachery', saidapet: 'Saidapet', mudichur: 'Mudichur', kotturpuram: 'Kotturpuram', madipakkam: 'Madipakkam', 'ashok-nagar': 'Ashok Nagar', perungudi: 'Perungudi', pallikaranai: 'Pallikaranai' }[callerById(c.id).area]; }
+test('phone: nobody is called sir and then madam', () => {
+  for (const [a, b] of [['Velachery! I am in Velachery, madam!', 'Velachery! I am in Velachery!'], ['Chest high, sir! I put my father up on the table!', 'Chest high! I put my father up on the table!'], ['Sir, please hurry. Madam, we are four.', 'Please hurry. We are four.'], ['Yes sir.', 'Yes.'], ['Behind the ration shop.', 'Behind the ration shop.']]) assert.equal(noTitle(a), b);
+});
+test('phone: a lucky guess is named, because the boat crew would believe it', async () => {
+  const guess = async (more) => { const p = phone(more); await p.begin(); await p.you('Where are you?'); await p.press('#'); await p.you('Velachery, four people'); while (p.line.stage === 'card') await p.you("I don't know"); return p.you('Yes'); };
+  assert.match(await guess(), /Careful\. Meena never told you how many people\. That was a guess/);
+  assert.doesNotMatch(await guess({ first: 'meena', history: [{ id: 'meena', missed: ['risk'] }] }), /That was a guess/);
+});

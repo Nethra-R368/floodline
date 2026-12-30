@@ -151,7 +151,7 @@ What is protected, how, and how it was checked (details on the in-app *Security*
 ```bash
 python -m http.server 8000      # then open http://localhost:8000
 node --test test/*.test.mjs        # 80 unit tests
-cd call && npm ci && node --test   # 46 tests for the two phone lines
+cd call && npm ci && node --test   # 54 tests for the two phone lines
 ```
 
 Every number above can be recomputed from the repository; commands are in [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md#reproduce-the-numbers). The 2015 data pipeline is in [`scripts/`](scripts/).

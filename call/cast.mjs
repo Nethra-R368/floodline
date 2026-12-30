@@ -21,6 +21,10 @@ export const CAST = {
 
 export const COACH = {
   greeting: 'FloodLine practice. Somebody in a flood is about to ring you. They are made up, and an A.I. speaks for them, so nobody is in danger. Find out what a boat crew needs, before their battery dies. In a real emergency, hang up and call 112. Say ready when you have a pen.',
+  back: (what) => `FloodLine practice. Welcome back. Last time you missed ${what}. The next caller hides exactly that. They are made up, and an A.I. speaks for them. In a real emergency, hang up and call 112. Say ready when you have a pen.`,
+  backOther: (what) => `FloodLine practice. Welcome back. Last time you missed ${what}. Listen for it this time. The callers are made up, and an A.I. speaks for them. In a real emergency, hang up and call 112. Say ready when you have a pen.`,
+  backGood: 'FloodLine practice. Welcome back. Last time you got all five, so here is somebody new. They are made up, and an A.I. speaks for them. In a real emergency, hang up and call 112. Say ready when you have a pen.',
+  forgotten: 'Done. I have forgotten your earlier calls. Say ready for a new caller, or just hang up.',
   notReady: 'Take your time. Say ready, or press any key.',
   how: 'A made-up person rings you. Ask short questions, one at a time. After about eight questions their battery dies. Then you tell me what the boat crew needs to know, and I tell you what you missed. Say ready to begin.',
   realNeed: 'This number is only for practice. Nobody here can send help. If you are in danger, hang up now and call 112. If you want to practise, say ready.',

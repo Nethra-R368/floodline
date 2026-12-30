@@ -2,7 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FloodLine · Follow a practice call</title>
+<title>FloodLine practice line</title>
+<link rel="icon" href="data:,">
 <style>
 :root { color-scheme: light dark; --bg: #f3f2ee; --paper: #fbfaf7; --ink: #1b1c19; --soft: #5d5e57; --line: #d8d6cd; --red: #b3261e; --go: #1c7a4c; --you: #e6e4db; }
 @media (prefers-color-scheme: dark) { :root { --bg: #161714; --paper: #1f201c; --ink: #f1efe7; --soft: #a9a89e; --line: #3a3b35; --red: #ff8a7a; --go: #5fca96; --you: #2c2d28; } }
@@ -12,19 +13,27 @@ header { background: var(--paper); border-bottom: 1px solid var(--line); padding
 header b { font-size: 1.12rem; } #who { color: var(--soft); } #battery { margin-left: auto; font-variant-numeric: tabular-nums; } #battery i { display: inline-block; width: 15px; height: 9px; margin-right: 3px; border-radius: 2px; background: var(--ink); } #battery i.off { background: var(--line); } #battery.low i:not(.off) { background: var(--red); }
 form { max-width: 460px; margin: 12vh auto 0; padding: 0 24px; } form h1 { font-size: 1.7rem; letter-spacing: -.015em; line-height: 1.2; } form p { margin: 12px 0 22px; color: var(--soft); } form div { display: flex; gap: 10px; }
 input { flex: 1; min-width: 0; font: inherit; font-size: 1.5rem; letter-spacing: .14em; padding: 10px 14px; border: 1px solid var(--soft); border-radius: 8px; background: var(--paper); color: var(--ink); } button { font: inherit; font-weight: 600; padding: 0 22px; border: 0; border-radius: 8px; background: var(--ink); color: var(--bg); cursor: pointer; } :focus-visible { outline: 3px solid #3b6fd8; outline-offset: 2px; }
-#msg { color: var(--red); min-height: 1.5em; }
+#msg, #line #oops { color: var(--red); min-height: 1.5em; margin: 12px 0 0; }
 main { display: grid; grid-template-columns: 290px 1fr; gap: 44px; max-width: 1180px; margin: 0 auto; padding: 30px 28px 90px; } main[hidden] { display: none; }
 aside { position: sticky; top: 24px; align-self: start; } aside h2 { font-size: 1rem; margin-bottom: 6px; } aside li { list-style: none; padding: 11px 0; border-top: 1px solid var(--line); } aside ul { padding: 0; } aside li b { display: block; font-weight: 600; } aside li span { color: var(--soft); font-size: .93rem; } aside li.told span { color: var(--go); } aside li.lost span { color: var(--red); }
 #log { display: grid; gap: 18px; align-content: start; } .row { max-width: 720px; } .row small { display: block; color: var(--soft); font-size: .86rem; } .row p { font-size: 1.22rem; line-height: 1.42; text-wrap: pretty; }
 .you { justify-self: end; background: var(--you); border-radius: 12px; padding: 10px 16px; } .you p { font-size: 1.08rem; } .coach p { font-size: 1.02rem; color: var(--soft); }
 .made { margin-top: 7px; font-size: .92rem; color: var(--soft); display: grid; gap: 2px; } .made s { text-decoration-color: var(--red); } .made .stop { color: var(--red); font-weight: 600; } .made .ok { color: var(--go); }
 .cut { color: var(--red); font-size: .96rem; } .end { border-top: 2px solid var(--ink); padding-top: 18px; } .end strong { display: block; font-size: 1.7rem; letter-spacing: -.015em; line-height: 1.2; }
+#line { max-width: 620px; margin-bottom: 72px; } #line h1 { font-size: clamp(2rem, 5vw, 2.9rem); text-wrap: balance; } #line .big { font-size: 1.12rem; color: var(--ink); } #line button { min-height: 56px; font-size: 1.1rem; background: var(--go); color: var(--paper); } #line .small { font-size: .93rem; margin: 18px 0 0; }
+#phone { border: 2px solid var(--ink); border-radius: 14px; padding: 18px 18px 16px; margin-bottom: 30px; } #phone[hidden] { display: none; } #phone strong { display: block; font-size: 1.7rem; letter-spacing: -.015em; line-height: 1.15; } #phone .state { color: var(--soft); min-height: 1.5em; } #time { font-variant-numeric: tabular-nums; }
+#keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 0; } #keys button { min-height: 44px; padding: 0; background: var(--you); color: var(--ink); font-variant-numeric: tabular-nums; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .two button { min-height: 48px; } #mute { background: var(--you); color: var(--ink); } #mute[aria-pressed=true] { background: var(--ink); color: var(--bg); } #hang { background: var(--red); color: var(--paper); }
+#phone .two { margin-top: 14px; } #phone details { margin-top: 12px; } #phone summary { cursor: pointer; font-weight: 600; width: max-content; padding: 4px 0; } #phone label { display: flex; gap: 10px; align-items: baseline; margin-top: 10px; font-size: .95rem; line-height: 1.35; } #phone label input { flex: none; width: 18px; height: 18px; translate: 0 3px; }
+main.quiet #log { display: none; } #hush { display: none; color: var(--soft); max-width: 34ch; align-self: center; justify-self: center; font-size: 1.12rem; text-align: center; } main.quiet #hush { display: block; }
+@media (min-width: 761px) { main.phone { padding-bottom: 0; } main.phone #log { height: calc(100dvh - 128px); overflow-y: auto; padding: 0 14px 40px 0; } main.phone aside li { padding: 8px 0; } body:has(main.phone:not([hidden])) footer { display: none; } }
+#save { margin-top: 16px; font-size: .95rem; } #save a { color: inherit; }
 footer { color: var(--soft); font-size: .88rem; text-align: center; padding: 0 24px 40px; }
-@media (max-width: 760px) { main { grid-template-columns: 1fr; gap: 26px; padding: 22px 18px 60px; } aside { position: static; } aside ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; } #battery { margin-left: 0; } }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; gap: 26px; padding: 22px 18px 60px; } aside { position: static; } main.quiet #hush { display: none; } aside ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; } #battery { margin-left: 0; } }
 </style>
 <header><b>FloodLine practice line</b><span id="who">Follow a call</span><span id="battery" hidden></span></header>
 <form id="form"><h1>Follow a practice call while it happens</h1><p>During the greeting the volunteer presses the star key and hears six digits. Type them here. Nothing is saved: the page is gone ten minutes after the call.</p><div><input id="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="\d{6}" aria-label="Six digits" required><button>Follow</button></div><p id="msg" role="status"></p></form>
-<main id="main" hidden><aside><h2>What a boat crew needs</h2><ul id="facts"></ul></aside><section id="log" aria-live="polite"></section></main>
+<form id="line" hidden><h1>Somebody in a flood is about to ring you</h1><p class="big">Their water is rising and their battery is dying. You have about eight questions. Find out what a boat crew needs, then pass it on.</p><p>They are made up, and an AI speaks for them. Nobody is in danger, so take the call.</p><div><input id="pass" autocomplete="off" maxlength="24" aria-label="Code" placeholder="Code" required><button>Answer the phone</button></div><p id="oops" role="status"></p><p class="small">Uses your microphone while you are on the line. In a real emergency, call 112.</p></form>
+<main id="main" hidden><aside><div id="phone" hidden><strong id="name">Connecting</strong><p class="state"><span id="state">One moment</span> <span id="time"></span></p><div class="two"><button type="button" id="mute" aria-pressed="false">Mute</button><button type="button" id="hang">Hang up</button></div><details><summary>Keys</summary><div id="keys" role="group" aria-label="Keys"></div></details><label><input type="checkbox" id="text"> <span>Show the call as text, and what the code does behind it</span></label><p id="save" hidden></p></div><h2>What a boat crew needs</h2><ul id="facts"></ul></aside><section id="log" aria-live="polite"></section><p id="hush">On a real phone there is nothing to read. Listen, and ask again if you have to. The whole call appears here when it is over.</p></main>
 <footer>Every caller is made up. An AI words the caller's lines, code decides what may be said and reads each line first. Phone numbers are never shown here.</footer>
 <script>
 const $ = (id) => document.getElementById(id), NAME = { where: 'Where they are', water: 'How high the water is', people: 'How many people', risk: 'Who is at risk', phone: 'A number to call back' };
@@ -55,10 +64,54 @@ function on(e) {
   else if (e.type === 'result') { battery(null); const r = add('end', '', null); r.append(el('strong', '', `${e.right} of 5 right`), el('p', '', e.rank === e.truth ? `Number ${e.truth} of ${e.of} on the list, where ${talk} belongs.` : `Number ${e.rank} of ${e.of} on the list. ${talk} belongs at number ${e.truth}.`)); add('coach', 'Coach', e.text); }
   else if (e.type === 'end') { battery(null); $('who').textContent = 'The call is over'; }
 }
-$('form').addEventListener('submit', (ev) => {
-  ev.preventDefault(); $('msg').textContent = ''; const s = new EventSource(`/watch/events?code=${encodeURIComponent($('code').value.trim())}`); let open = false;
-  s.onopen = () => { open = true; $('form').hidden = true; $('main').hidden = false; facts(); }; s.onmessage = (m) => { on(JSON.parse(m.data)); scrollTo(0, document.body.scrollHeight); };
-  s.onerror = () => { if (!open) { s.close(); $('msg').textContent = 'No call with these digits right now.'; } else if ($('who').textContent === 'The call is over') s.close(); };
-});
+// Follow a call. The server sends everything from the start each time, so a new connection starts with an empty page.
+let feed = null;
+function follow(query, { tries = 0, none = () => {} } = {}) {
+  const s = feed = new EventSource(`/watch/events?${query}`); let open = false;
+  s.onopen = () => { open = true; told = {}; lost = {}; seen = []; $('log').replaceChildren(); $('form').hidden = true; $('main').hidden = false; facts(); };
+  s.onmessage = (m) => { const e = JSON.parse(m.data); seen.push(e); on(e); if (phoning) panel(e); if (phoning && innerWidth > 760) $('log').scrollTo(0, 1e6); else if (!$('main').classList.contains('quiet')) scrollTo(0, document.body.scrollHeight); };
+  s.onerror = () => { if (!open) { s.close(); if (tries > 0) setTimeout(() => { if (feed === s) follow(query, { tries: tries - 1, none }); }, 600); else none(); } else if (seen.some((e) => e.type === 'end')) s.close(); };
+}
+let seen = [], phoning = false;
+$('form').addEventListener('submit', (ev) => { ev.preventDefault(); $('msg').textContent = ''; follow(`code=${encodeURIComponent($('code').value.trim())}`, { none: () => { $('msg').textContent = 'No call with these digits right now.'; } }); });
+
+// ---------- the phone: this page calls the line itself, through Twilio's browser library ----------
+const LIB = { src: 'https://cdn.jsdelivr.net/npm/@twilio/voice-sdk@2.19.2/dist/twilio.min.js', integrity: 'sha384-thJvJ82wD+DqPAmv2BEiCAf7BGrG2q+uaBP+MkzHGg0iTGaeR4SrAgEB+Z7xxds9' };
+const library = () => (window.Twilio?.Device ? Promise.resolve() : new Promise((ok, no) => { const t = Object.assign(document.createElement('script'), LIB, { crossOrigin: 'anonymous', onload: ok, onerror: () => no(new Error('The phone library did not load. Check the connection and try again.')) }); document.head.append(t); }));
+const FILM = new URLSearchParams(location.search).has('film'), clockTime = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+let device = null, call = null, began = 0, tick = 0, tape = null;
+const quiet = (q) => $('main').classList.toggle('quiet', q), state = (t) => { $('state').textContent = t; };
+function panel(e) {
+  if (e.type === 'ring') { $('name').textContent = e.name; state('is on the line'); if (!$('text').checked) quiet(true); }
+  else if (e.type === 'said' && e.stage === 'card') { $('name').textContent = 'The boat crew'; state('wants to know what you learned'); }
+  else if (e.type === 'result') { $('name').textContent = `${e.right} of 5`; state('Say next, say why, or hang up'); quiet(false); }
+}
+function over(text) { clearInterval(tick); $('time').textContent = ''; $('hang').textContent = 'Call again'; $('mute').disabled = true; for (const b of $('keys').children) b.disabled = true; state(text || 'The call is over'); quiet(false); call = null; device?.destroy(); device = null; tape?.stop(); }
+const WHY = (e) => (/permission|denied|3140[12]/i.test(`${e?.code} ${e?.name} ${e?.message}`) ? 'The browser did not hand over the microphone. Allow it for this page and try again.' : e?.message || 'The call did not go through.');
+async function dial(code) {
+  const r = await fetch('/phone/pass', { method: 'POST', body: JSON.stringify({ code, me: localStorage.getItem('floodline.phone') || '' }) }), b = await r.json(); if (!r.ok) throw new Error(b.error);
+  localStorage.setItem('floodline.phone', b.me); await library();
+  device = new window.Twilio.Device(b.token, { codecPreferences: ['opus', 'pcmu'], logLevel: 'error' }); device.on('error', (e) => over(WHY(e)));
+  call = await device.connect(); $('line').hidden = true; $('main').hidden = false; $('phone').hidden = false; $('main').classList.add('phone'); phoning = true; $('hang').textContent = 'Hang up'; $('mute').disabled = false; for (const k of $('keys').children) k.disabled = false;
+  $('name').textContent = 'FloodLine practice'; state('Connecting'); $('save').hidden = true; $('log').replaceChildren(); told = {}; lost = {}; facts(); quiet(!$('text').checked);
+  call.on('accept', () => { began = Date.now(); clearInterval(tick); tick = setInterval(() => { $('time').textContent = clockTime(Date.now() - began); }, 500); state('Say ready when you have a pen'); feed?.close(); follow(`me=${encodeURIComponent(b.me)}`, { tries: 40 }); if (FILM) tape = record(call); });
+  call.on('disconnect', () => over()); call.on('cancel', () => over()); call.on('reject', () => over('The line did not answer')); call.on('error', (e) => over(WHY(e)));
+}
+/** With ?film in the address: keep this call on this computer, the caller on the left channel and you on the right, with the time of everything that happened. */
+function record(c) {
+  const ctx = new AudioContext(), out = ctx.createMediaStreamDestination(), pair = ctx.createChannelMerger(2), parts = [], at = Date.now();
+  ctx.createMediaStreamSource(c.getRemoteStream()).connect(pair, 0, 0); ctx.createMediaStreamSource(c.getLocalStream()).connect(pair, 0, 1); pair.connect(out);
+  const r = new MediaRecorder(out.stream, { audioBitsPerSecond: 160000 }); r.ondataavailable = (e) => parts.push(e.data);
+  r.onstop = () => { const link = (blob, name) => Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name, textContent: name }); $('save').replaceChildren('Keep this call: ', link(new Blob(parts, { type: r.mimeType }), `call-${at}.webm`), ' and ', link(new Blob([JSON.stringify({ at, events: seen }, null, 1)], { type: 'application/json' }), `call-${at}.json`)); $('save').hidden = false; ctx.close(); };
+  r.start(1000); return r;
+}
+if (location.pathname === '/phone') {
+  $('form').hidden = true; $('line').hidden = false; $('who').textContent = 'Take a call';
+  $('keys').append(...'123456789*0#'.split('').map((k) => Object.assign(el('button', '', k), { type: 'button', ariaLabel: { '*': 'Star', '#': 'Hash' }[k] || k, onclick: () => call?.sendDigits(k) })));
+  $('text').checked = new URLSearchParams(location.search).has('text') || FILM; $('text').onchange = () => quiet(!$('text').checked && !!call);
+  $('mute').onclick = () => { if (!call) return; const m = !call.isMuted(); call.mute(m); $('mute').ariaPressed = String(m); $('mute').textContent = m ? 'Muted' : 'Mute'; };
+  $('hang').onclick = () => { if (call) { call.disconnect(); return; } $('main').hidden = true; $('line').hidden = false; $('pass').focus(); };
+  $('line').addEventListener('submit', async (ev) => { ev.preventDefault(); const b = $('line').querySelector('button'); $('oops').textContent = ''; b.disabled = true; b.textContent = 'Opening the line'; try { await dial($('pass').value); } catch (e) { $('oops').textContent = WHY(e); device?.destroy?.(); device = null; } b.disabled = false; b.textContent = 'Answer the phone'; });
+}
 </script>
 </html>
